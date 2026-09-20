@@ -615,7 +615,7 @@ function readVpnSectionsCache(): string[] {
   const key = vpnSectionsCacheKey();
   if (!key) return [];
   try {
-    const parsed = JSON.parse(sessionStorage.getItem(key) || '[]');
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
     return Array.isArray(parsed) ? parsed.map(one => String(one).trim()).filter(Boolean) : [];
   } catch {
     return [];
@@ -624,12 +624,25 @@ function readVpnSectionsCache(): string[] {
 
 function writeVpnSectionsCache(sections: string[]) {
   const key = vpnSectionsCacheKey();
-  if (key) sessionStorage.setItem(key, JSON.stringify(sections));
+  if (key) localStorage.setItem(key, JSON.stringify(sections));
 }
 
 function clearVpnSectionsCache() {
   const key = vpnSectionsCacheKey();
-  if (key) sessionStorage.removeItem(key);
+  if (key) localStorage.removeItem(key);
+}
+
+function clearAllVpnSectionsCache() {
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(VPN_SECTIONS_CACHE_KEY_PREFIX)) {
+      keysToRemove.push(key);
+    }
+  }
+  for (const key of keysToRemove) {
+    localStorage.removeItem(key);
+  }
 }
 const credentialTypeTitleMap: Record<string, string> = {
   ad: 'AD',
@@ -2206,7 +2219,7 @@ function logout() {
     window.clearInterval(cacheCountdownTimer);
     cacheCountdownTimer = null;
   }
-  clearVpnSectionsCache();
+  clearAllVpnSectionsCache();
   if (token) {
     fetch(`${auth.apiBase}/api/auth/logout`, {
       method: 'POST',
