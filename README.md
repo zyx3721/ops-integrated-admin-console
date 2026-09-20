@@ -40,7 +40,7 @@ AD 账号、打印系统用户、VPN 账号，通常要分别登录三套管理�
 ## 它做什么
 
 - **统一认证与账号** — 管理员注册、登录、修改密码；登录态为 Token + 过期时间，系统不内置默认账号，首个管理员由注册接口创建。
-- **三类项目聚合** — 在一个控制台里完成 AD、打印、VPN 三类系统的用户管理：AD 支持新增、模板批量导入、查询、重置密码、解锁、修改姓名/描述、删除；新打印（CPMS）支持新增、查询、重置密码、修改、删除，部门与角色下拉动态加载；旧打印（printhub）入口已停用，后端能力保留；VPN 支持新增、查询、修改密码、修改状态、批量删除，并可选同步删除防火墙上的 VPN 账户。
+- **三类项目聚合** — 在一个控制台里完成 AD、打印、VPN 三类系统的用户管理：AD 支持新增、模板批量导入、查询、重置密码、解锁、修改姓名/描述、删除；新打印（CPMS）支持新增、查询、重置密码、修改、删除，部门与角色下拉动态加载；旧打印（printhub）入口已停用，后端能力保留；VPN 支持新增、查询、修改密码、修改状态、批量删除，所属父组下拉动态获取（获取失败回退内置列表），并可选同步删除防火墙上的 VPN 账户。
 - **项目凭据隔离与加密** — 每个管理员独立维护各项目的账号密码，互不可见；密码以 `enc:v1:` 前缀加密落库，支持密钥轮换后的历史密钥回退解密；保存凭据会立即清理该项目会话，下次进入重新校验。
 - **会话复用与自愈** — 首次进入项目建立会话，后续操作默认复用，不重复登录；缓存倒计时到期后前端静默重登；同一浏览器同 Token 多窗口共享倒计时；页面关闭超过设定时长自动清理全部 Token 与项目会话。
 - **异步任务执行** — 批量操作提交后返回 `job_id`，前端轮询进度：百分比、逐条日志、结果文本与结果项列表，适合批量创建、批量删除这类长任务。
@@ -263,7 +263,7 @@ Bearer Token 逐接口校验，匿名仅开放健康检查 / 登录 / 注册
 | 项目重登录 | POST | `/api/projects/relogin` | 是 | 清理会话并静默重登（`countdown_relogin`） |
 | 操作日志 | GET | `/api/logs` | 是 | 分页查询操作日志 |
 
-项目操作通过 `action` + `params` 传入：AD 为 `add_user` / `batch_add_users` / `search_user` / `reset_password` / `unlock_user` / `modify_description` / `modify_name` / `delete_user`；新打印（CPMS）为 `add_user` / `search_user` / `get_user` / `reset_password` / `modify_user` / `delete_user` / `get_meta`（部门与角色下拉数据）；旧打印为 `add_user` / `search_user` / `get_user` / `reset_password` / `modify_user` / `delete_user`；VPN 为 `add_user` / `search_user` / `modify_password` / `modify_status` / `delete_users`。异步接口的请求响应字段与日志查询参数见 [《完整手册》第八章](docs/manual.md#八api-文档)。
+项目操作通过 `action` + `params` 传入：AD 为 `add_user` / `batch_add_users` / `search_user` / `reset_password` / `unlock_user` / `modify_description` / `modify_name` / `delete_user`；新打印（CPMS）为 `add_user` / `search_user` / `get_user` / `reset_password` / `modify_user` / `delete_user` / `get_meta`（部门与角色下拉数据）；旧打印为 `add_user` / `search_user` / `get_user` / `reset_password` / `modify_user` / `delete_user`；VPN 为 `add_user` / `search_user` / `modify_password` / `modify_status` / `delete_users` / `get_sections`（所属父组下拉数据）。异步接口的请求响应字段与日志查询参数见 [《完整手册》第八章](docs/manual.md#八api-文档)。
 
 ## 数据库
 

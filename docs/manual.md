@@ -157,6 +157,7 @@ ops-integrated-admin-console
 - 修改状态
 - 删除用户
 - 可选同步删除防火墙上的 VPN 账户
+- 所属父组下拉动态获取（`aaaa user group show-tree` 解析，停用组自动排除；获取失败回退内置列表）
 
 ## 3.7 操作日志
 
@@ -642,11 +643,12 @@ systemctl reload nginx
 
 ### 8.3.4 VPN 管理（`project_type = vpn`）
 
-- `add_user`：新增用户
+- `add_user`：新增用户（所属父组基于 show-tree 动态校验，未知组回退 `default^root`）
 - `search_user`：查询用户
 - `modify_password`：修改密码
 - `modify_status`：修改状态
 - `delete_users`：删除用户（支持多用户）
+- `get_sections`：获取所属父组列表（解析 `aaaa user group show-tree type default` 的 JSON 树，按 `子组^父组^root` 拼接完整路径，`invalid=yes` 的停用组自动排除）
 - `export_excel`：当前返回“暂不支持导出功能”
 
 ## 8.4 异步接口请求与响应
