@@ -45,44 +45,44 @@ jobs:
           }
 
           echo "🔨 编译 Linux AMD64..."
-          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend ./main.go
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-admin-console ./main.go
           prepare_package "dist/linux_amd64"
-          mv ops-backend dist/linux_amd64/
+          mv ops-admin-console dist/linux_amd64/
           tar -czf dist/ops-admin-console_${VERSION}_linux_amd64.tar.gz -C dist linux_amd64
           rm -rf dist/linux_amd64
 
           echo "🔨 编译 Linux ARM64..."
-          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend ./main.go
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-admin-console ./main.go
           prepare_package "dist/linux_arm64"
-          mv ops-backend dist/linux_arm64/
+          mv ops-admin-console dist/linux_arm64/
           tar -czf dist/ops-admin-console_${VERSION}_linux_arm64.tar.gz -C dist linux_arm64
           rm -rf dist/linux_arm64
 
           echo "🔨 编译 macOS AMD64..."
-          GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend ./main.go
+          GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-admin-console ./main.go
           prepare_package "dist/darwin_amd64"
-          mv ops-backend dist/darwin_amd64/
+          mv ops-admin-console dist/darwin_amd64/
           tar -czf dist/ops-admin-console_${VERSION}_darwin_amd64.tar.gz -C dist darwin_amd64
           rm -rf dist/darwin_amd64
 
           echo "🔨 编译 macOS ARM64..."
-          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend ./main.go
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-admin-console ./main.go
           prepare_package "dist/darwin_arm64"
-          mv ops-backend dist/darwin_arm64/
+          mv ops-admin-console dist/darwin_arm64/
           tar -czf dist/ops-admin-console_${VERSION}_darwin_arm64.tar.gz -C dist darwin_arm64
           rm -rf dist/darwin_arm64
 
           echo "🔨 编译 Windows AMD64..."
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend.exe ./main.go
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-admin-console.exe ./main.go
           prepare_package "dist/windows_amd64"
-          mv ops-backend.exe dist/windows_amd64/
+          mv ops-admin-console.exe dist/windows_amd64/
           cd dist && zip -r ops-admin-console_${VERSION}_windows_amd64.zip windows_amd64 && cd ..
           rm -rf dist/windows_amd64
 
           echo "🔨 编译 Windows ARM64..."
-          GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend.exe ./main.go
+          GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-admin-console.exe ./main.go
           prepare_package "dist/windows_arm64"
-          mv ops-backend.exe dist/windows_arm64/
+          mv ops-admin-console.exe dist/windows_arm64/
           cd dist && zip -r ops-admin-console_${VERSION}_windows_arm64.zip windows_arm64 && cd ..
           rm -rf dist/windows_arm64
 
