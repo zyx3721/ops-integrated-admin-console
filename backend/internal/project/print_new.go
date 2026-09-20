@@ -231,7 +231,8 @@ func printNewAddUserAction(ctx *printNewCtx, p map[string]interface{}) projectRe
 		return projectResult{OK: false, Message: "添加失败", Error: err.Error()}
 	}
 	if toInt(data["code"]) == 200 {
-		return projectResult{OK: true, Message: fmt.Sprintf("添加打印机用户 %s 成功！初始密码为系统默认密码。", name), Data: map[string]interface{}{"raw": data}}
+		msg := fmt.Sprintf("添加打印机用户 %s 成功！初始密码为系统默认密码。", name)
+		return projectResult{OK: true, Message: msg, Data: map[string]interface{}{"raw": data, "log_text": msg}}
 	}
 	return projectResult{OK: false, Message: "添加失败", Error: toString(data["msg"]), Data: map[string]interface{}{"raw": data}}
 }
@@ -342,7 +343,8 @@ func printNewResetPasswordAction(ctx *printNewCtx, p map[string]interface{}) pro
 		return projectResult{OK: false, Message: "重置密码失败", Error: err.Error()}
 	}
 	if toInt(data["code"]) == 200 {
-		return projectResult{OK: true, Message: "重置密码成功！密码已重置为系统默认密码。", Data: map[string]interface{}{"raw": data}}
+		msg := "重置密码成功！密码已重置为系统默认密码。"
+		return projectResult{OK: true, Message: msg, Data: map[string]interface{}{"raw": data, "log_text": msg}}
 	}
 	return projectResult{OK: false, Message: "重置密码失败", Error: toString(data["msg"]), Data: map[string]interface{}{"raw": data}}
 }
@@ -423,7 +425,8 @@ func printNewModifyUserAction(ctx *printNewCtx, p map[string]interface{}) projec
 			return projectResult{OK: false, Message: "修改失败", Error: fmt.Sprintf("用户状态修改失败！%s。", toString(statusData["msg"]))}
 		}
 	}
-	return projectResult{OK: true, Message: fmt.Sprintf("修改打印机用户 %s 成功！", name), Data: map[string]interface{}{"raw": modifyData}}
+	msg := fmt.Sprintf("修改打印机用户 %s 成功！", name)
+	return projectResult{OK: true, Message: msg, Data: map[string]interface{}{"raw": modifyData, "log_text": msg}}
 }
 
 func printNewDeleteUserAction(ctx *printNewCtx, p map[string]interface{}) projectResult {
@@ -444,7 +447,8 @@ func printNewDeleteUserAction(ctx *printNewCtx, p map[string]interface{}) projec
 		return projectResult{OK: false, Message: "删除用户失败", Error: err.Error()}
 	}
 	if toInt(data["code"]) == 200 {
-		return projectResult{OK: true, Message: "删除用户成功！", Data: map[string]interface{}{"raw": data}}
+		msg := "删除用户成功！"
+		return projectResult{OK: true, Message: msg, Data: map[string]interface{}{"raw": data, "log_text": msg}}
 	}
 	return projectResult{OK: false, Message: "删除用户失败", Error: toString(data["msg"]), Data: map[string]interface{}{"raw": data}}
 }
