@@ -2,6 +2,7 @@ package project
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"regexp"
@@ -192,20 +193,15 @@ var vpnSectionSet = func() map[string]struct{} {
 	return m
 }()
 
-func vpnSectionExists(section string) bool {
-	_, ok := vpnSectionSet[strings.TrimSpace(section)]
-	return ok
-}
-
-func vpnNormalizeSection(section string) string {
+func vpnNormalizeSectionWith(sectionSet map[string]struct{}, section string) string {
 	sec := strings.TrimSpace(section)
 	if sec == "" {
 		return "default^root"
 	}
-	if vpnSectionExists(sec) {
+	if _, ok := sectionSet[sec]; ok {
 		return sec
 	}
-	if vpnSectionExists(sec + "^root") {
+	if _, ok := sectionSet[sec+"^root"]; ok {
 		return sec + "^root"
 	}
 	return "default^root"
@@ -217,6 +213,90 @@ func vpnStatusToInvalid(status string) string {
 		return "no"
 	default:
 		return "yes"
+	}
+}
+
+func vpnGroupTreeCommand() string {
+	return "aaaa user group show-tree type default"
+}
+
+func vpnExtractJSONObject(out string) string {
+	text := strings.ReplaceAll(strings.ReplaceAll(out, "\r\n", "\n"), "\r", "\n")
+	start := strings.Index(text, "{")
+	end := strings.LastIndex(text, "}")
+	if start < 0 || end <= start {
+		return ""
+	}
+	return strings.ReplaceAll(text[start:end+1], "\n", "")
+}
+
+func vpnWalkGroupTree(nodes []interface{}, parentPath string, out *[]string) {
+	for _, one := range nodes {
+		node, ok := one.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		name := strings.TrimSpace(toString(node["text"]))
+		if name == "" || strings.EqualFold(name, "root") {
+			continue
+		}
+		if strings.EqualFold(strings.TrimSpace(toString(node["invalid"])), "yes") {
+			continue
+		}
+		path := name + "^root"
+		if parentPath != "" {
+			path = name + "^" + parentPath
+		}
+		*out = append(*out, path)
+		vpnWalkGroupTree(toSlice(node["children"]), path, out)
+	}
+}
+
+func vpnParseGroupTree(jsonText string) []string {
+	jsonText = strings.ReplaceAll(strings.ReplaceAll(jsonText, "\r\n", ""), "\r", "")
+	jsonText = strings.ReplaceAll(jsonText, "\n", "")
+	var root map[string]interface{}
+	if err := json.Unmarshal([]byte(jsonText), &root); err != nil {
+		return []string{}
+	}
+	sections := make([]string, 0)
+	vpnWalkGroupTree(toSlice(root["children"]), "", &sections)
+	return sections
+}
+
+func vpnFetchSections(client *ssh.Client) ([]string, error) {
+	out, err := vpnRun(client, vpnGroupTreeCommand())
+	if err != nil && strings.TrimSpace(out) == "" {
+		return nil, err
+	}
+	sections := vpnParseGroupTree(vpnExtractJSONObject(out))
+	if len(sections) == 0 {
+		return nil, fmt.Errorf("用户组解析结果为空")
+	}
+	return sections, nil
+}
+
+func vpnFetchSectionSet(client *ssh.Client) map[string]struct{} {
+	sections, err := vpnFetchSections(client)
+	if err != nil {
+		return vpnSectionSet
+	}
+	set := make(map[string]struct{}, len(sections))
+	for _, one := range sections {
+		set[one] = struct{}{}
+	}
+	return set
+}
+
+func vpnGetSections(client *ssh.Client, p map[string]interface{}) projectResult {
+	sections, err := vpnFetchSections(client)
+	if err != nil {
+		return projectResult{OK: false, Message: "获取所属父组失败", Error: err.Error()}
+	}
+	return projectResult{
+		OK:      true,
+		Message: fmt.Sprintf("获取所属父组成功，共 %d 项", len(sections)),
+		Data:    map[string]interface{}{"sections": sections},
 	}
 }
 
@@ -360,6 +440,8 @@ func vpnOperate(client *ssh.Client, action string, p map[string]interface{}) pro
 		return vpnModifyStatus(client, p)
 	case "delete_users":
 		return vpnDeleteUsers(client, p)
+	case "get_sections":
+		return vpnGetSections(client, p)
 	case "export_excel":
 		return projectResult{OK: false, Message: "VPN 功能暂不支持导出 Excel", Error: "暂不支持导出功能"}
 	default:
@@ -369,7 +451,7 @@ func vpnOperate(client *ssh.Client, action string, p map[string]interface{}) pro
 
 func vpnAddUser(client *ssh.Client, p map[string]interface{}) projectResult {
 	n := strings.TrimSpace(toString(p["vpn_user"]))
-	sec := vpnNormalizeSection(toString(p["section"]))
+	sec := vpnNormalizeSectionWith(vpnFetchSectionSet(client), toString(p["section"]))
 	pwd := strings.TrimSpace(toString(p["passwd"]))
 	desc := strings.TrimSpace(toString(p["description"]))
 	mail := strings.TrimSpace(toString(p["mail"]))

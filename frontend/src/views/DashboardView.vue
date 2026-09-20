@@ -606,7 +606,7 @@ const defaultAdOrgUnit = AD_ORG_UNIT_VALUES.includes('CLHD')
   ? 'CLHD'
   : (AD_ORG_UNIT_VALUES[0] ?? '');
 const printSectionOptions = PRINT_SECTION_VALUES.map(value => ({ label: value, value }));
-const vpnSectionOptions = VPN_SECTION_VALUES.map(value => ({ label: value, value }));
+const vpnSectionFallbackOptions = VPN_SECTION_VALUES.map(value => ({ label: value, value }));
 const credentialTypeTitleMap: Record<string, string> = {
   ad: 'AD',
   print: '旧打印',
@@ -893,7 +893,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         p('passwd', '新密码', { masked: false, randomButton: true }),
         t('description', '描述', { required: true }),
         t('mail', '邮箱', { required: true }),
-        sel('section', '所属父组', vpnSectionOptions, {
+        sel('section', '所属父组', vpnSectionFallbackOptions, {
           required: true,
           placeholder: '请选择所属父组',
         }),
@@ -999,6 +999,31 @@ const printNewDeptOptions = ref<{ label: string; value: string }[]>([]);
 const printNewRoleOptions = ref<{ label: string; value: string }[]>([]);
 const printNewDeptDisplayMap = ref<Record<string, string>>({});
 const printNewMetaLoaded = ref(false);
+
+function applyVpnSectionOptions(sections: string[]) {
+  const options = sections.map(one => ({ label: one, value: one }));
+  for (const formItem of formMap.vpn) {
+    for (const field of formItem.fields) {
+      if (field.key === 'section' && field.type === 'select') {
+        field.options = options;
+      }
+    }
+  }
+}
+
+async function loadVpnSections() {
+  const res = await apiRequest('/api/projects/vpn/operate', 'POST', {
+    action: 'get_sections',
+    params: {},
+  });
+  const sections = Array.isArray(res?.data?.sections)
+    ? res.data.sections.map((one: any) => String(one).trim()).filter(Boolean)
+    : [];
+  if (!sections.length) {
+    throw new Error('所属父组列表为空');
+  }
+  applyVpnSectionOptions(sections);
+}
 
 function applyPrintNewMeta(deptOptions: { display: string; seq_name: string }[], roles: { id: string; title: string }[]) {
   printNewDeptOptions.value = deptOptions.map(one => ({ label: one.display, value: one.display }));
@@ -2085,6 +2110,9 @@ async function onMenuSelect(key: string) {
   if (key === 'vpn') {
     initVpnAddUserDefaults();
     initVpnModifyPasswordDefaults();
+    loadVpnSections().catch(() => {
+      message.warning('VPN所属父组动态获取失败，已使用内置列表');
+    });
   }
   if (key === 'print') {
     resetPrintModifyModel(printModifyUserForm.value);
