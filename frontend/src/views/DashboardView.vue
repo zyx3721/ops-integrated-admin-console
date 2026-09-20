@@ -607,6 +607,7 @@ const defaultAdOrgUnit = AD_ORG_UNIT_VALUES.includes('CLHD')
   : (AD_ORG_UNIT_VALUES[0] ?? '');
 const printSectionOptions = PRINT_SECTION_VALUES.map(value => ({ label: value, value }));
 const vpnSectionFallbackOptions = VPN_SECTION_VALUES.map(value => ({ label: value, value }));
+const vpnSectionsLoaded = ref(false);
 const credentialTypeTitleMap: Record<string, string> = {
   ad: 'AD',
   print: '旧打印',
@@ -1012,6 +1013,7 @@ function applyVpnSectionOptions(sections: string[]) {
 }
 
 async function loadVpnSections() {
+  if (vpnSectionsLoaded.value) return;
   const res = await apiRequest('/api/projects/vpn/operate', 'POST', {
     action: 'get_sections',
     params: {},
@@ -1023,6 +1025,7 @@ async function loadVpnSections() {
     throw new Error('所属父组列表为空');
   }
   applyVpnSectionOptions(sections);
+  vpnSectionsLoaded.value = true;
 }
 
 function applyPrintNewMeta(deptOptions: { display: string; seq_name: string }[], roles: { id: string; title: string }[]) {

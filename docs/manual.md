@@ -157,7 +157,7 @@ ops-integrated-admin-console
 - 修改状态
 - 删除用户
 - 可选同步删除防火墙上的 VPN 账户
-- 所属父组下拉动态获取（`aaaa user group show-tree` 解析，停用组自动排除；获取失败回退内置列表）
+- 所属父组下拉动态获取（`aaaa user group show-tree` 解析，停用组自动排除；获取失败回退内置列表；仅首次进入 VPN 管理页时拉取，刷新页面后重新获取）
 
 ## 3.7 操作日志
 
