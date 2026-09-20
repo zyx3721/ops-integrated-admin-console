@@ -1,22 +1,105 @@
-﻿# OS / IDE
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
+﻿# 环境变量
+.env
+.env.local
+.env.*.local
+.env.development
+docker.env
+!.env.example
 
-# Git
+# 依赖目录
+node_modules/
+miniprogram_npm/
+vendor/
+.vite/
+
+# 构建产物
+dist/
+dist-ssr/
+*.local
+dev-dist/
+bin/
+tmp/
+.output/
+.data/
+.next/
+.nuxt/
+.nitro/
+.cache/
+.tanstack/
+
+# 日志
+logs/
 *.log
 
-# Backend
-backend/*.exe
-backend/db/*.db
+# IDE / 编辑器
+.vscode/
+!.vscode/extensions.json
+.idea/
+.fleet/
+*.sw?
+
+# AI 编辑器配置
+.claude/
+.trae/
+.codebuddy/
+.cursor/
+.copilot/
+.aider*
+.codeium/
+.tabnine/
+.codex/
+.supermaven/
+.windsurf/
+.zed/
+continue/
+.github/copilot/
+.codex-cache/
+.codegraph/
+.playwright-mcp/
+.playwright-cli/
+AGENTS.md
+CLAUDE.md
+
+# 系统文件
+.DS_Store
+Thumbs.db
+project.private.config.json
+
+# 测试覆盖率
+coverage/
+coverage.txt
+
+# TypeScript
+*.tsbuildinfo
+
+# Go 编译产物
+*.exe
+*.so
+*.dylib
+
+# Go 测试
+*.test
+*.out
+
+# 数据库文件
+*.db
+*.sqlite
 backend/data/ad/uploads/*
-backend/.env
 
-# Frontend
-frontend/node_modules/
-frontend/dist/
+# 文档文件
+优化.md
+requirements.txt
 
-# Build cache
-**/.cache/
+# repomix
+repomix.config.json
+.repomixignore
+repomix-kvm-manager.md
 
+# plan file
+task_plan.md
+findings.md
+progress.md
+design-qa.md
+
+# 测试目录
+work/*
