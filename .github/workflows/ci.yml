@@ -1,0 +1,169 @@
+name: CI/CD
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: 设置 Go 环境
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26'
+          cache-dependency-path: |
+            backend/go.sum
+
+      - name: 设置 Node 环境
+        uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 交叉编译 Backend 多平台二进制文件
+        working-directory: backend
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          mkdir -p dist
+
+          prepare_package() {
+            local pkg_dir=$1
+            mkdir -p ${pkg_dir}
+            cp .env.example ${pkg_dir}/.env.example
+            echo "请将 .env.example 复制为 .env 并配置相关参数" > ${pkg_dir}/README.txt
+          }
+
+          echo "🔨 编译 Linux AMD64..."
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend ./main.go
+          prepare_package "dist/linux_amd64"
+          mv ops-backend dist/linux_amd64/
+          tar -czf dist/ops-admin-console_${VERSION}_linux_amd64.tar.gz -C dist linux_amd64
+          rm -rf dist/linux_amd64
+
+          echo "🔨 编译 Linux ARM64..."
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend ./main.go
+          prepare_package "dist/linux_arm64"
+          mv ops-backend dist/linux_arm64/
+          tar -czf dist/ops-admin-console_${VERSION}_linux_arm64.tar.gz -C dist linux_arm64
+          rm -rf dist/linux_arm64
+
+          echo "🔨 编译 macOS AMD64..."
+          GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend ./main.go
+          prepare_package "dist/darwin_amd64"
+          mv ops-backend dist/darwin_amd64/
+          tar -czf dist/ops-admin-console_${VERSION}_darwin_amd64.tar.gz -C dist darwin_amd64
+          rm -rf dist/darwin_amd64
+
+          echo "🔨 编译 macOS ARM64..."
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend ./main.go
+          prepare_package "dist/darwin_arm64"
+          mv ops-backend dist/darwin_arm64/
+          tar -czf dist/ops-admin-console_${VERSION}_darwin_arm64.tar.gz -C dist darwin_arm64
+          rm -rf dist/darwin_arm64
+
+          echo "🔨 编译 Windows AMD64..."
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend.exe ./main.go
+          prepare_package "dist/windows_amd64"
+          mv ops-backend.exe dist/windows_amd64/
+          cd dist && zip -r ops-admin-console_${VERSION}_windows_amd64.zip windows_amd64 && cd ..
+          rm -rf dist/windows_amd64
+
+          echo "🔨 编译 Windows ARM64..."
+          GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o ops-backend.exe ./main.go
+          prepare_package "dist/windows_arm64"
+          mv ops-backend.exe dist/windows_arm64/
+          cd dist && zip -r ops-admin-console_${VERSION}_windows_arm64.zip windows_arm64 && cd ..
+          rm -rf dist/windows_arm64
+
+          echo "✅ 编译完成"
+
+      - name: 构建 Frontend 静态产物包
+        working-directory: frontend
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          mkdir -p dist-release
+
+          echo "📦 安装 Frontend 依赖..."
+          npm ci
+
+          echo "🔨 构建 Frontend 静态产物..."
+          npm run build
+
+          echo "📦 打包 Frontend 静态产物..."
+          tar -czf dist-release/ops-admin-console-frontend_${VERSION}.tar.gz -C dist .
+
+          echo "✅ Frontend 构建完成"
+
+      - name: 生成发布产物校验和
+        run: |
+          mkdir -p release-assets
+          sha256sum backend/dist/*.tar.gz backend/dist/*.zip frontend/dist-release/*.tar.gz \
+            | sed -E 's#(backend/dist|frontend/dist-release)/##' \
+            > release-assets/SHA256SUMS
+
+      - name: 生成 Changelog
+        id: changelog
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+
+          if [ -n "$PREV_TAG" ]; then
+            COMMITS=$(git log $PREV_TAG..HEAD --pretty=format:"- %s (%h)" --no-merges)
+          else
+            COMMITS=$(git log --pretty=format:"- %s (%h)" --no-merges -10)
+          fi
+
+          if [[ "$VERSION" =~ (alpha|beta|rc|pre) ]]; then
+            IS_PRERELEASE="true"
+          else
+            IS_PRERELEASE="false"
+          fi
+
+          cat > release_notes.md << EOF
+          ## 🎉 OPS Admin Console v${VERSION} 发布
+
+          ### 📋 构建信息
+          - **版本**: v${VERSION}
+          - **Commit**: ${GITHUB_SHA:0:7}
+          - **构建时间**: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+          ### 📝 更新内容
+          ${COMMITS}
+
+          ### 📦 二进制下载
+          - Linux AMD64: \`ops-admin-console_${VERSION}_linux_amd64.tar.gz\`
+          - Linux ARM64: \`ops-admin-console_${VERSION}_linux_arm64.tar.gz\`
+          - macOS AMD64: \`ops-admin-console_${VERSION}_darwin_amd64.tar.gz\`
+          - macOS ARM64: \`ops-admin-console_${VERSION}_darwin_arm64.tar.gz\`
+          - Windows AMD64: \`ops-admin-console_${VERSION}_windows_amd64.zip\`
+          - Windows ARM64: \`ops-admin-console_${VERSION}_windows_arm64.zip\`
+          - Frontend 静态产物包: \`ops-admin-console-frontend_${VERSION}.tar.gz\`
+
+          ### 🔐 校验和
+          下载 \`SHA256SUMS\` 和对应产物后，执行 \`sha256sum -c SHA256SUMS\` 验证文件完整性。
+          EOF
+
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "is_prerelease=${IS_PRERELEASE}" >> $GITHUB_OUTPUT
+
+      - name: 创建 GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          body_path: release_notes.md
+          draft: false
+          prerelease: ${{ steps.changelog.outputs.is_prerelease == 'true' }}
+          generate_release_notes: false
+          files: |
+            backend/dist/*.tar.gz
+            backend/dist/*.zip
+            frontend/dist-release/*.tar.gz
+            release-assets/SHA256SUMS
