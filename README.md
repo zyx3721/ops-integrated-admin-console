@@ -359,6 +359,12 @@ ops-integrated-admin-console/
 | [完整手册](docs/manual.md) | 全量接口参数、Nginx/HTTPS 完整示例、systemd 与排障 |
 | [English README](README.en.md) | 同样的内容，英文版 |
 
+## 版本历史
+
+| 版本 | 发布日期 | 更新日志 |
+| --- | --- | --- |
+| v1.0.0 | 2026-09-20 | [verchanglog/v1.0.0.md](verchanglog/v1.0.0.md) |
+
 ## 致谢
 
 感谢以下开源项目与技术社区：

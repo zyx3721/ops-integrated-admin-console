@@ -359,6 +359,12 @@ ops-integrated-admin-console/
 | [Full manual](docs/manual.md) | Complete API parameters, full Nginx/HTTPS examples, systemd and troubleshooting |
 | [简体中文 README](README.md) | The same content, in Chinese |
 
+## Releases
+
+| Version | Date | Changelog |
+| --- | --- | --- |
+| v1.0.0 | 2026-09-20 | [verchanglog/v1.0.0.md](verchanglog/v1.0.0.md) |
+
 ## Acknowledgements
 
 Thanks to these open-source projects and communities:

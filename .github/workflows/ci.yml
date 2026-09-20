@@ -39,6 +39,8 @@ jobs:
             local pkg_dir=$1
             mkdir -p ${pkg_dir}
             cp .env.example ${pkg_dir}/.env.example
+            mkdir -p ${pkg_dir}/data/ad/templates
+            cp data/ad/templates/创建AD用户模板.xlsx ${pkg_dir}/data/ad/templates/
             echo "请将 .env.example 复制为 .env 并配置相关参数" > ${pkg_dir}/README.txt
           }
 
