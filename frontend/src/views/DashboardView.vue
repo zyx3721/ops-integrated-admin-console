@@ -1010,6 +1010,17 @@ function applyVpnSectionOptions(sections: string[]) {
   }
 }
 
+function applyVpnAddSectionDefault() {
+  const formItem = vpnAddUserForm.value;
+  if (!formItem || !vpnSectionsLoaded.value) return;
+  if (!isEmptyRequiredValue(formItem.model.section)) return;
+  const sectionField = formItem.fields.find(field => field.key === 'section');
+  const hasDefault = (sectionField?.options || []).some(one => one?.value === 'default^root');
+  if (hasDefault) {
+    formItem.model.section = 'default^root';
+  }
+}
+
 async function loadVpnSections() {
   if (vpnSectionsLoaded.value) return;
   const res = await apiRequest('/api/projects/vpn/operate', 'POST', {
@@ -1024,6 +1035,7 @@ async function loadVpnSections() {
   }
   applyVpnSectionOptions(sections);
   vpnSectionsLoaded.value = true;
+  applyVpnAddSectionDefault();
 }
 
 function applyPrintNewMeta(deptOptions: { display: string; seq_name: string }[], roles: { id: string; title: string }[]) {
@@ -1175,6 +1187,7 @@ function initVpnAddUserDefaults() {
   const f = vpnAddUserForm.value;
   if (!f) return;
   f.model.passwd = generateAdPassword();
+  applyVpnAddSectionDefault();
 }
 
 function initVpnModifyPasswordDefaults() {
