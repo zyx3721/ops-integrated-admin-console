@@ -16,7 +16,7 @@ import (
 
 func validProjectType(t string) bool {
 	switch t {
-	case "ad", "print", "vpn":
+	case "ad", "print", "print_new", "vpn":
 		return true
 	default:
 		return false
@@ -25,7 +25,7 @@ func validProjectType(t string) bool {
 
 func validCredentialProjectType(t string) bool {
 	switch t {
-	case "ad", "print", "vpn", "vpn_firewall":
+	case "ad", "print", "print_new", "vpn", "vpn_firewall":
 		return true
 	default:
 		return false

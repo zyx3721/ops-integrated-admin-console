@@ -55,6 +55,7 @@ func loadAppConfig() appConfig {
 	return appConfig{
 		ADAPIURL:        normalizeBaseURL(envString("AD_API_URL", "http://ad.example.internal/")),
 		PrintAPIURL:     normalizeBaseURL(envString("PRINT_API_URL", "http://print.example.internal/printhub/")),
+		PrintNewAPIURL:  normalizeBaseURL(envString("PRINT_NEW_API_URL", "https://10.24.1.122:8085/cpms")),
 		VPNSshAddr:      strings.TrimSpace(envString("VPN_SSH_ADDR", "vpn.example.internal")),
 		FirewallSSHAddr: strings.TrimSpace(envString("FIREWALL_SSH_ADDR", "firewall.example.internal")),
 		CredentialKey:   envString("CREDENTIAL_SECRET", "change-me-ops-credential-secret"),

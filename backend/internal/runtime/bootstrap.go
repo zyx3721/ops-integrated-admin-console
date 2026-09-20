@@ -27,6 +27,7 @@ type authedUser struct {
 type appConfig struct {
 	ADAPIURL        string
 	PrintAPIURL     string
+	PrintNewAPIURL  string
 	VPNSshAddr      string
 	FirewallSSHAddr string
 	CredentialKey   string
@@ -123,6 +124,7 @@ func Run() {
 	project.SetConfig(project.Config{
 		ADAPIURL:        cfg.ADAPIURL,
 		PrintAPIURL:     cfg.PrintAPIURL,
+		PrintNewAPIURL:  cfg.PrintNewAPIURL,
 		VPNSshAddr:      cfg.VPNSshAddr,
 		FirewallSSHAddr: cfg.FirewallSSHAddr,
 	})

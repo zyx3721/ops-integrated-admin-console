@@ -198,6 +198,8 @@ func loginFailureMessage(projectType string) string {
 		return "AD 登录失败"
 	case "print":
 		return "打印管理登录失败"
+	case "print_new":
+		return "新打印管理登录失败"
 	case "vpn":
 		return "VPN 登录失败"
 	default:

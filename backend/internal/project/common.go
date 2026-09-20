@@ -18,6 +18,7 @@ import (
 type Config struct {
 	ADAPIURL        string
 	PrintAPIURL     string
+	PrintNewAPIURL  string
 	VPNSshAddr      string
 	FirewallSSHAddr string
 }
@@ -104,6 +105,11 @@ func Login(projectType, username, password string) (projectResult, error) {
 			return projectResult{OK: false, Message: "打印管理登录失败", Error: err.Error()}, nil
 		}
 		return projectResult{OK: true, Message: "打印管理登录成功"}, nil
+	case "print_new":
+		if _, err := printNewLogin(username, password); err != nil {
+			return projectResult{OK: false, Message: "新打印管理登录失败", Error: err.Error()}, nil
+		}
+		return projectResult{OK: true, Message: "新打印管理登录成功"}, nil
 	case "vpn":
 		cli, err := vpnLogin(username, password, runtimeCfg.VPNSshAddr, 22)
 		if err != nil {
@@ -133,6 +139,12 @@ func Operate(projectType, username, password, action string, params map[string]i
 			return projectResult{}, err
 		}
 		return printOperate(ctx, action, params), nil
+	case "print_new":
+		ctx, err := printNewLogin(username, password)
+		if err != nil {
+			return projectResult{}, err
+		}
+		return printNewOperate(ctx, action, params), nil
 	case "vpn":
 		params["__vpn_account"] = username
 		params["__vpn_password"] = password

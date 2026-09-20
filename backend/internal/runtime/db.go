@@ -244,7 +244,7 @@ func ensureDefaultProjectCredentialsForAllUsers(db *sql.DB) error {
 }
 
 func ensureDefaultProjectCredentialsForUser(db *sql.DB, userID int64) error {
-	for _, p := range []string{"ad", "print", "vpn", "vpn_firewall"} {
+	for _, p := range []string{"ad", "print", "print_new", "vpn", "vpn_firewall"} {
 		if _, err := db.Exec(`INSERT OR IGNORE INTO project_credentials(user_id,project_type,account,password,updated_at) VALUES(?,?,?,?,?)`, userID, p, "", "", nowStr()); err != nil {
 			return err
 		}

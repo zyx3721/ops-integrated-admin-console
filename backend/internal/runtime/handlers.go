@@ -544,8 +544,8 @@ func (s *server) handleProjectOperate(w http.ResponseWriter, r *http.Request, u 
 
 func (s *server) handleProjectsRelogin(w http.ResponseWriter, _ *http.Request, u authedUser) {
 	s.projectSessions.clearToken(u.Token)
-	reloginItems := make([]map[string]interface{}, 0, 3)
-	for _, projectType := range []string{"ad", "print", "vpn"} {
+	reloginItems := make([]map[string]interface{}, 0, 4)
+	for _, projectType := range []string{"ad", "print_new", "print", "vpn"} {
 		_, _, message, err := s.ensureProjectSession(u, projectType, true)
 		if err != nil {
 			reloginItems = append(reloginItems, map[string]interface{}{

@@ -38,6 +38,18 @@ func (s *printSession) Close() error {
 	return nil
 }
 
+type printNewSession struct {
+	ctx *printNewCtx
+}
+
+func (s *printNewSession) Operate(action string, params map[string]interface{}) (projectResult, error) {
+	return printNewOperate(s.ctx, action, params), nil
+}
+
+func (s *printNewSession) Close() error {
+	return nil
+}
+
 type vpnSession struct {
 	mu       sync.Mutex
 	username string
@@ -150,6 +162,12 @@ func OpenSession(projectType, username, password string) (Session, string, error
 			return nil, "打印管理登录失败", err
 		}
 		return &printSession{ctx: ctx}, "打印管理登录成功", nil
+	case "print_new":
+		ctx, err := printNewLogin(username, password)
+		if err != nil {
+			return nil, "新打印管理登录失败", err
+		}
+		return &printNewSession{ctx: ctx}, "新打印管理登录成功", nil
 	case "vpn":
 		session, err := newVPNSession(username, password, runtimeCfg.VPNSshAddr)
 		if err != nil {
