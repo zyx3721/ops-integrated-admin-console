@@ -1,51 +1,50 @@
-import { request } from '@/utils/request'
+import { request } from '@/utils/request';
 
 // 客户表 类型定义
 export interface Customer {
-  id?: number
+  id?: number;
 
-  name?:  string
+  name?: string;
 
-  phone?:  string
+  phone?: string;
 
-  idCard?:  string
+  idCard?: string;
 
-  address?:  string
+  address?: string;
 
-  remark?:  string
+  remark?: string;
 
-  deleted?: number
+  deleted?: number;
 
-  createTime?:  string
+  createTime?: string;
 
-  updateTime?:  string
-
+  updateTime?: string;
 }
 
 // 客户表 API
 export const customerApi = {
   // 分页查询
-  page(params: { page: number; pageSize: number; id?: number; name?:  string }) {
-    return request({ url: '/system/customer/page', method: 'get', params })
+  page(params: { page: number; pageSize: number; id?: number; name?: string }) {
+    return request({ url: '/system/customer/page', method: 'get', params });
   },
 
   // 获取详情
   detail(id: number) {
-    return request({ url: `/system/customer/${id}`, method: 'get' })
+    return request({ url: `/system/customer/${id}`, method: 'get' });
   },
 
   // 新增
   create(data: Customer) {
-    return request({ url: '/system/customer', method: 'post', data })
+    return request({ url: '/system/customer', method: 'post', data });
   },
 
   // 修改
   update(data: Customer) {
-    return request({ url: '/system/customer', method: 'put', data })
+    return request({ url: '/system/customer', method: 'put', data });
   },
 
   // 删除
   delete(ids: number[]) {
-    return request({ url: `/system/customer/${ids.join(',')}`, method: 'delete' })
-  }
-}
+    return request({ url: `/system/customer/${ids.join(',')}`, method: 'delete' });
+  },
+};

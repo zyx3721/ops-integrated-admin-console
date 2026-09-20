@@ -1,4 +1,4 @@
-import { markRaw, type Component } from 'vue'
+import { markRaw, type Component } from 'vue';
 import {
   HomeOutline,
   SettingsOutline,
@@ -186,8 +186,8 @@ import {
   EllipsisVerticalOutline,
   ReorderFourOutline,
   ReorderThreeOutline,
-  ReorderTwoOutline
-} from '@vicons/ionicons5'
+  ReorderTwoOutline,
+} from '@vicons/ionicons5';
 
 // 图标映射表
 export const iconMap: Record<string, Component> = {
@@ -377,13 +377,13 @@ export const iconMap: Record<string, Component> = {
   EllipsisVerticalOutline: markRaw(EllipsisVerticalOutline),
   ReorderFourOutline: markRaw(ReorderFourOutline),
   ReorderThreeOutline: markRaw(ReorderThreeOutline),
-  ReorderTwoOutline: markRaw(ReorderTwoOutline)
-}
+  ReorderTwoOutline: markRaw(ReorderTwoOutline),
+};
 
 /**
  * 根据图标名称获取图标组件
  * @param name 图标名称
  */
 export function getIconComponent(name: string): Component | undefined {
-  return iconMap[name]
+  return iconMap[name];
 }

@@ -49,92 +49,93 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import type { FormInst, FormRules, FormItemRule } from 'naive-ui'
-import { authApi } from '@/api/auth'
+import { ref, watch } from 'vue';
+import type { FormInst, FormRules, FormItemRule } from 'naive-ui';
+import { authApi } from '@/api/auth';
 
 const props = defineProps<{
-  show: boolean
-}>()
+  show: boolean;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:show', value: boolean): void
-}>()
+  (e: 'update:show', value: boolean): void;
+}>();
 
-const formRef = ref<FormInst | null>(null)
-const loading = ref(false)
-const showModal = ref(false)
+const formRef = ref<FormInst | null>(null);
+const loading = ref(false);
+const showModal = ref(false);
 
 const formData = ref({
   oldPassword: '',
   newPassword: '',
-  confirmPassword: ''
-})
+  confirmPassword: '',
+});
 
 const validateConfirmPassword = (_rule: FormItemRule, value: string): boolean | Error => {
   if (value !== formData.value.newPassword) {
-    return new Error('两次输入的密码不一致')
+    return new Error('两次输入的密码不一致');
   }
-  return true
-}
+  return true;
+};
 
 const rules: FormRules = {
-  oldPassword: [
-    { required: true, message: '请输入当前密码', trigger: 'blur' }
-  ],
+  oldPassword: [{ required: true, message: '请输入当前密码', trigger: 'blur' }],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, max: 20, message: '密码长度为6-20个字符', trigger: 'blur' }
+    { min: 6, max: 20, message: '密码长度为6-20个字符', trigger: 'blur' },
   ],
   confirmPassword: [
     { required: true, message: '请再次输入新密码', trigger: 'blur' },
-    { validator: validateConfirmPassword, trigger: 'blur' }
-  ]
-}
+    { validator: validateConfirmPassword, trigger: 'blur' },
+  ],
+};
 
-watch(() => props.show, (val) => {
-  showModal.value = val
-  if (val) {
-    resetForm()
+watch(
+  () => props.show,
+  val => {
+    showModal.value = val;
+    if (val) {
+      resetForm();
+    }
   }
-})
+);
 
-watch(showModal, (val) => {
-  emit('update:show', val)
-})
+watch(showModal, val => {
+  emit('update:show', val);
+});
 
 function resetForm() {
   formData.value = {
     oldPassword: '',
     newPassword: '',
-    confirmPassword: ''
-  }
+    confirmPassword: '',
+  };
 }
 
 function handleClose() {
-  showModal.value = false
+  showModal.value = false;
 }
 
 async function handleSubmit() {
   try {
-    await formRef.value?.validate()
-    loading.value = true
+    await formRef.value?.validate();
+    loading.value = true;
     await authApi.updatePassword({
       oldPassword: formData.value.oldPassword,
-      newPassword: formData.value.newPassword
-    })
-    window.$message?.success('密码修改成功，请重新登录')
-    handleClose()
+      newPassword: formData.value.newPassword,
+    });
+    window.$message?.success('密码修改成功，请重新登录');
+    handleClose();
     // 可选：修改密码后自动退出登录
     // setTimeout(() => {
     //   userStore.logout()
     // }, 1500)
   } catch (error: any) {
     if (error?.message) {
-      window.$message?.error(error.message)
+      window.$message?.error(error.message);
     }
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 </script>

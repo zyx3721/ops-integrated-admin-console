@@ -9,8 +9,8 @@
 </template>
 
 <script setup lang="ts">
-import type { GlobalThemeOverrides } from 'naive-ui'
-import { NConfigProvider, NMessageProvider, NDialogProvider, zhCN, dateZhCN } from 'naive-ui'
+import type { GlobalThemeOverrides } from 'naive-ui';
+import { NConfigProvider, NMessageProvider, NDialogProvider, zhCN, dateZhCN } from 'naive-ui';
 
 const themeOverrides: GlobalThemeOverrides = {
   common: {
@@ -34,5 +34,5 @@ const themeOverrides: GlobalThemeOverrides = {
       },
     },
   },
-}
+};
 </script>

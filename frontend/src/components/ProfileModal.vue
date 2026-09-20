@@ -40,94 +40,91 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import type { FormInst, FormRules } from 'naive-ui'
-import { authApi, type ProfileInfo } from '@/api/auth'
-import { useUserStore } from '@/stores/user'
+import { ref, watch } from 'vue';
+import type { FormInst, FormRules } from 'naive-ui';
+import { authApi, type ProfileInfo } from '@/api/auth';
+import { useUserStore } from '@/stores/user';
 
 const props = defineProps<{
-  show: boolean
-}>()
+  show: boolean;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:show', value: boolean): void
-}>()
+  (e: 'update:show', value: boolean): void;
+}>();
 
-const userStore = useUserStore()
-const formRef = ref<FormInst | null>(null)
-const loading = ref(false)
-const showModal = ref(false)
+const userStore = useUserStore();
+const formRef = ref<FormInst | null>(null);
+const loading = ref(false);
+const showModal = ref(false);
 
 const formData = ref<Partial<ProfileInfo>>({
   username: '',
   nickname: '',
   email: '',
   mobile: '',
-  avatar: ''
-})
+  avatar: '',
+});
 
 const rules: FormRules = {
-  nickname: [
-    { required: true, message: '请输入昵称', trigger: 'blur' }
-  ],
-  email: [
-    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
-  ],
-  mobile: [
-    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' }
-  ]
-}
+  nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
+  email: [{ type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }],
+  mobile: [{ pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' }],
+};
 
-watch(() => props.show, async (val) => {
-  showModal.value = val
-  if (val) {
-    await loadProfile()
+watch(
+  () => props.show,
+  async val => {
+    showModal.value = val;
+    if (val) {
+      await loadProfile();
+    }
   }
-})
+);
 
-watch(showModal, (val) => {
-  emit('update:show', val)
-})
+watch(showModal, val => {
+  emit('update:show', val);
+});
 
 async function loadProfile() {
   try {
-    const data = await authApi.getProfile()
+    const data = await authApi.getProfile();
     formData.value = {
       username: data.username,
       nickname: data.nickname,
       email: data.email || '',
       mobile: data.mobile || '',
-      avatar: data.avatar || ''
-    }
+      avatar: data.avatar || '',
+    };
   } catch (error) {
-    console.error('加载个人信息失败', error)
+    console.error('加载个人信息失败', error);
   }
 }
 
 function handleClose() {
-  showModal.value = false
+  showModal.value = false;
 }
 
 async function handleSubmit() {
   try {
-    await formRef.value?.validate()
-    loading.value = true
+    await formRef.value?.validate();
+    loading.value = true;
     await authApi.updateProfile({
       nickname: formData.value.nickname,
       email: formData.value.email,
       mobile: formData.value.mobile,
-      avatar: formData.value.avatar
-    })
-    window.$message?.success('保存成功')
+      avatar: formData.value.avatar,
+    });
+    window.$message?.success('保存成功');
     // 更新store中的用户信息
-    await userStore.getInfo()
-    handleClose()
+    await userStore.getInfo();
+    handleClose();
   } catch (error: any) {
     if (error?.message) {
-      window.$message?.error(error.message)
+      window.$message?.error(error.message);
     }
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 </script>

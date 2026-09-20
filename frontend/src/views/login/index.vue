@@ -19,7 +19,12 @@
     <!-- 样式一：左右分栏式 -->
     <template v-if="currentStyle === 2">
       <div class="login-container style1-container style2-container">
-        <div class="login-banner" :style="{ background: `linear-gradient(135deg, ${themeStore.primaryColor} 0%, ${adjustColor(themeStore.primaryColor, -30)} 100%)` }">
+        <div
+          class="login-banner"
+          :style="{
+            background: `linear-gradient(135deg, ${themeStore.primaryColor} 0%, ${adjustColor(themeStore.primaryColor, -30)} 100%)`,
+          }"
+        >
           <div class="banner-content">
             <div class="banner-logo">
               <img v-if="siteLogo" :src="siteLogo" class="logo-img" alt="Logo" />
@@ -55,20 +60,47 @@
             <p class="form-subtitle">请输入您的账号信息登录系统</p>
             <n-form ref="formRef" :model="formData" :rules="rules" size="large">
               <n-form-item path="username" label="用户名">
-                <n-input v-model:value="formData.username" placeholder="请输入用户名" :maxlength="50" @keyup.enter="handleLogin">
+                <n-input
+                  v-model:value="formData.username"
+                  placeholder="请输入用户名"
+                  :maxlength="50"
+                  @keyup.enter="handleLogin"
+                >
                   <template #prefix><n-icon :component="PersonOutline" /></template>
                 </n-input>
               </n-form-item>
               <n-form-item path="password" label="密码">
-                <n-input v-model:value="formData.password" type="password" placeholder="请输入密码" show-password-on="click" :maxlength="50" @keyup.enter="handleLogin">
+                <n-input
+                  v-model:value="formData.password"
+                  type="password"
+                  placeholder="请输入密码"
+                  show-password-on="click"
+                  :maxlength="50"
+                  @keyup.enter="handleLogin"
+                >
                   <template #prefix><n-icon :component="LockClosedOutline" /></template>
                 </n-input>
               </n-form-item>
               <!-- 图片验证码 -->
-              <n-form-item v-if="captchaEnabled && captchaType === 'image'" path="code" label="验证码">
+              <n-form-item
+                v-if="captchaEnabled && captchaType === 'image'"
+                path="code"
+                label="验证码"
+              >
                 <div class="captcha-row">
-                  <n-input v-model:value="formData.code" placeholder="请输入验证码" :maxlength="6" @keyup.enter="handleLogin" />
-                  <img v-if="captchaImg" :src="captchaImg" class="captcha-img" @click="loadCaptcha" title="点击刷新" />
+                  <n-input
+                    v-model:value="formData.code"
+                    placeholder="请输入验证码"
+                    :maxlength="6"
+                    @keyup.enter="handleLogin"
+                  />
+                  <img
+                    v-if="captchaImg"
+                    :src="captchaImg"
+                    class="captcha-img"
+                    title="点击刷新"
+                    @click="loadCaptcha"
+                  />
                   <n-spin v-else :size="20" />
                 </div>
               </n-form-item>
@@ -79,8 +111,17 @@
                 </n-form-item>
                 <n-form-item path="code" label="验证码">
                   <div class="sms-row">
-                    <n-input v-model:value="formData.code" placeholder="请输入验证码" :maxlength="6" @keyup.enter="handleLogin" />
-                    <n-button :disabled="smsCountdown > 0" :loading="smsSending" @click="sendSmsCode">
+                    <n-input
+                      v-model:value="formData.code"
+                      placeholder="请输入验证码"
+                      :maxlength="6"
+                      @keyup.enter="handleLogin"
+                    />
+                    <n-button
+                      :disabled="smsCountdown > 0"
+                      :loading="smsSending"
+                      @click="sendSmsCode"
+                    >
                       {{ smsCountdown > 0 ? `${smsCountdown}s` : '获取验证码' }}
                     </n-button>
                   </div>
@@ -89,11 +130,19 @@
               <n-form-item v-if="rememberMeEnabled" :show-label="false">
                 <div class="login-options">
                   <n-checkbox v-model:checked="formData.rememberMe">记住我</n-checkbox>
-                  <a v-if="registerEnabled" class="register-link" :style="{ color: themeStore.primaryColor }" @click="goRegister">没有账号？立即注册</a>
+                  <a
+                    v-if="registerEnabled"
+                    class="register-link"
+                    :style="{ color: themeStore.primaryColor }"
+                    @click="goRegister"
+                    >没有账号？立即注册</a
+                  >
                 </div>
               </n-form-item>
               <n-form-item>
-                <n-button type="primary" block :loading="loading" @click="handleLogin">登 录</n-button>
+                <n-button type="primary" block :loading="loading" @click="handleLogin"
+                  >登 录</n-button
+                >
               </n-form-item>
             </n-form>
           </div>
@@ -108,7 +157,12 @@
     <template v-else-if="currentStyle === 1">
       <div class="style2-bg"></div>
       <div class="login-container style1-container">
-        <div class="login-banner" :style="{ background: `linear-gradient(135deg, ${themeStore.primaryColor} 0%, ${adjustColor(themeStore.primaryColor, -30)} 100%)` }">
+        <div
+          class="login-banner"
+          :style="{
+            background: `linear-gradient(135deg, ${themeStore.primaryColor} 0%, ${adjustColor(themeStore.primaryColor, -30)} 100%)`,
+          }"
+        >
           <div class="banner-content">
             <div class="banner-logo">
               <img v-if="siteLogo" :src="siteLogo" class="logo-img" alt="Logo" />
@@ -144,20 +198,47 @@
             <p class="form-subtitle">请输入您的账号信息登录系统</p>
             <n-form ref="formRef" :model="formData" :rules="rules" size="large">
               <n-form-item path="username" label="用户名">
-                <n-input v-model:value="formData.username" placeholder="请输入用户名" :maxlength="50" @keyup.enter="handleLogin">
+                <n-input
+                  v-model:value="formData.username"
+                  placeholder="请输入用户名"
+                  :maxlength="50"
+                  @keyup.enter="handleLogin"
+                >
                   <template #prefix><n-icon :component="PersonOutline" /></template>
                 </n-input>
               </n-form-item>
               <n-form-item path="password" label="密码">
-                <n-input v-model:value="formData.password" type="password" placeholder="请输入密码" show-password-on="click" :maxlength="50" @keyup.enter="handleLogin">
+                <n-input
+                  v-model:value="formData.password"
+                  type="password"
+                  placeholder="请输入密码"
+                  show-password-on="click"
+                  :maxlength="50"
+                  @keyup.enter="handleLogin"
+                >
                   <template #prefix><n-icon :component="LockClosedOutline" /></template>
                 </n-input>
               </n-form-item>
               <!-- 图片验证码 -->
-              <n-form-item v-if="captchaEnabled && captchaType === 'image'" path="code" label="验证码">
+              <n-form-item
+                v-if="captchaEnabled && captchaType === 'image'"
+                path="code"
+                label="验证码"
+              >
                 <div class="captcha-row">
-                  <n-input v-model:value="formData.code" placeholder="请输入验证码" :maxlength="6" @keyup.enter="handleLogin" />
-                  <img v-if="captchaImg" :src="captchaImg" class="captcha-img" @click="loadCaptcha" title="点击刷新" />
+                  <n-input
+                    v-model:value="formData.code"
+                    placeholder="请输入验证码"
+                    :maxlength="6"
+                    @keyup.enter="handleLogin"
+                  />
+                  <img
+                    v-if="captchaImg"
+                    :src="captchaImg"
+                    class="captcha-img"
+                    title="点击刷新"
+                    @click="loadCaptcha"
+                  />
                   <n-spin v-else :size="20" />
                 </div>
               </n-form-item>
@@ -168,8 +249,17 @@
                 </n-form-item>
                 <n-form-item path="code" label="验证码">
                   <div class="sms-row">
-                    <n-input v-model:value="formData.code" placeholder="请输入验证码" :maxlength="6" @keyup.enter="handleLogin" />
-                    <n-button :disabled="smsCountdown > 0" :loading="smsSending" @click="sendSmsCode">
+                    <n-input
+                      v-model:value="formData.code"
+                      placeholder="请输入验证码"
+                      :maxlength="6"
+                      @keyup.enter="handleLogin"
+                    />
+                    <n-button
+                      :disabled="smsCountdown > 0"
+                      :loading="smsSending"
+                      @click="sendSmsCode"
+                    >
                       {{ smsCountdown > 0 ? `${smsCountdown}s` : '获取验证码' }}
                     </n-button>
                   </div>
@@ -178,11 +268,19 @@
               <n-form-item v-if="rememberMeEnabled" :show-label="false">
                 <div class="login-options">
                   <n-checkbox v-model:checked="formData.rememberMe">记住我</n-checkbox>
-                  <a v-if="registerEnabled" class="register-link" :style="{ color: themeStore.primaryColor }" @click="goRegister">没有账号？立即注册</a>
+                  <a
+                    v-if="registerEnabled"
+                    class="register-link"
+                    :style="{ color: themeStore.primaryColor }"
+                    @click="goRegister"
+                    >没有账号？立即注册</a
+                  >
                 </div>
               </n-form-item>
               <n-form-item>
-                <n-button type="primary" block :loading="loading" @click="handleLogin">登 录</n-button>
+                <n-button type="primary" block :loading="loading" @click="handleLogin"
+                  >登 录</n-button
+                >
               </n-form-item>
             </n-form>
           </div>
@@ -195,28 +293,45 @@
 
     <!-- 样式三：毛玻璃（与样式一相同布局，加毛玻璃效果） -->
     <template v-else-if="currentStyle === 3">
-      <div class="style3-bg" :style="{ background: `linear-gradient(135deg, ${themeStore.primaryColor} 0%, ${adjustColor(themeStore.primaryColor, -30)} 50%, ${themeStore.primaryColor} 100%)` }"></div>
+      <div
+        class="style3-bg"
+        :style="{
+          background: `linear-gradient(135deg, ${themeStore.primaryColor} 0%, ${adjustColor(themeStore.primaryColor, -30)} 50%, ${themeStore.primaryColor} 100%)`,
+        }"
+      ></div>
       <div class="login-container style1-container style3-glass">
-        <div class="login-banner" style="background: transparent;">
+        <div class="login-banner" style="background: transparent">
           <div class="banner-content">
             <div class="banner-logo">
               <img v-if="siteLogo" :src="siteLogo" class="logo-img" alt="Logo" />
-              <div v-else class="logo-icon" style="background: rgba(255, 255, 255, 0.15); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2);">{{ siteName.charAt(0) }}</div>
+              <div
+                v-else
+                class="logo-icon"
+                style="
+                  background: rgba(255, 255, 255, 0.15);
+                  color: #fff;
+                  border: 1px solid rgba(255, 255, 255, 0.2);
+                "
+              >
+                {{ siteName.charAt(0) }}
+              </div>
               <span class="logo-text">{{ siteName }}</span>
             </div>
-            <h1 class="banner-title" style="color: #fff;">{{ siteDescription || '后台管理系统' }}</h1>
+            <h1 class="banner-title" style="color: #fff">
+              {{ siteDescription || '后台管理系统' }}
+            </h1>
             <p class="banner-desc">打造一款现代化后台管理平台</p>
             <div class="banner-features">
               <div class="feature-item">
-                <div class="feature-dot" style="background: rgba(255, 255, 255, 0.6);"></div>
+                <div class="feature-dot" style="background: rgba(255, 255, 255, 0.6)"></div>
                 <span>RBAC权限管理</span>
               </div>
               <div class="feature-item">
-                <div class="feature-dot" style="background: rgba(255, 255, 255, 0.6);"></div>
+                <div class="feature-dot" style="background: rgba(255, 255, 255, 0.6)"></div>
                 <span>高效开发体验</span>
               </div>
               <div class="feature-item">
-                <div class="feature-dot" style="background: rgba(255, 255, 255, 0.6);"></div>
+                <div class="feature-dot" style="background: rgba(255, 255, 255, 0.6)"></div>
                 <span>精美界面设计</span>
               </div>
             </div>
@@ -233,20 +348,47 @@
             <p class="form-subtitle">请输入您的账号信息登录系统</p>
             <n-form ref="formRef" :model="formData" :rules="rules" size="large">
               <n-form-item path="username" label="用户名">
-                <n-input v-model:value="formData.username" placeholder="请输入用户名" :maxlength="50" @keyup.enter="handleLogin">
+                <n-input
+                  v-model:value="formData.username"
+                  placeholder="请输入用户名"
+                  :maxlength="50"
+                  @keyup.enter="handleLogin"
+                >
                   <template #prefix><n-icon :component="PersonOutline" /></template>
                 </n-input>
               </n-form-item>
               <n-form-item path="password" label="密码">
-                <n-input v-model:value="formData.password" type="password" placeholder="请输入密码" show-password-on="click" :maxlength="50" @keyup.enter="handleLogin">
+                <n-input
+                  v-model:value="formData.password"
+                  type="password"
+                  placeholder="请输入密码"
+                  show-password-on="click"
+                  :maxlength="50"
+                  @keyup.enter="handleLogin"
+                >
                   <template #prefix><n-icon :component="LockClosedOutline" /></template>
                 </n-input>
               </n-form-item>
               <!-- 图片验证码 -->
-              <n-form-item v-if="captchaEnabled && captchaType === 'image'" path="code" label="验证码">
+              <n-form-item
+                v-if="captchaEnabled && captchaType === 'image'"
+                path="code"
+                label="验证码"
+              >
                 <div class="captcha-row">
-                  <n-input v-model:value="formData.code" placeholder="请输入验证码" :maxlength="6" @keyup.enter="handleLogin" />
-                  <img v-if="captchaImg" :src="captchaImg" class="captcha-img" @click="loadCaptcha" title="点击刷新" />
+                  <n-input
+                    v-model:value="formData.code"
+                    placeholder="请输入验证码"
+                    :maxlength="6"
+                    @keyup.enter="handleLogin"
+                  />
+                  <img
+                    v-if="captchaImg"
+                    :src="captchaImg"
+                    class="captcha-img"
+                    title="点击刷新"
+                    @click="loadCaptcha"
+                  />
                   <n-spin v-else :size="20" />
                 </div>
               </n-form-item>
@@ -257,8 +399,17 @@
                 </n-form-item>
                 <n-form-item path="code" label="验证码">
                   <div class="sms-row">
-                    <n-input v-model:value="formData.code" placeholder="请输入验证码" :maxlength="6" @keyup.enter="handleLogin" />
-                    <n-button :disabled="smsCountdown > 0" :loading="smsSending" @click="sendSmsCode">
+                    <n-input
+                      v-model:value="formData.code"
+                      placeholder="请输入验证码"
+                      :maxlength="6"
+                      @keyup.enter="handleLogin"
+                    />
+                    <n-button
+                      :disabled="smsCountdown > 0"
+                      :loading="smsSending"
+                      @click="sendSmsCode"
+                    >
                       {{ smsCountdown > 0 ? `${smsCountdown}s` : '获取验证码' }}
                     </n-button>
                   </div>
@@ -267,11 +418,19 @@
               <n-form-item v-if="rememberMeEnabled" :show-label="false">
                 <div class="login-options">
                   <n-checkbox v-model:checked="formData.rememberMe">记住我</n-checkbox>
-                  <a v-if="registerEnabled" class="register-link" style="color: rgba(255, 255, 255, 0.6);" @click="goRegister">没有账号？立即注册</a>
+                  <a
+                    v-if="registerEnabled"
+                    class="register-link"
+                    style="color: rgba(255, 255, 255, 0.6)"
+                    @click="goRegister"
+                    >没有账号？立即注册</a
+                  >
                 </div>
               </n-form-item>
               <n-form-item>
-                <n-button type="primary" block :loading="loading" @click="handleLogin">登 录</n-button>
+                <n-button type="primary" block :loading="loading" @click="handleLogin"
+                  >登 录</n-button
+                >
               </n-form-item>
             </n-form>
           </div>
@@ -281,7 +440,6 @@
         <span>{{ copyright }}</span>
       </div>
     </template>
-
 
     <!-- 滑块验证弹窗 -->
     <n-modal v-model:show="showSliderModal" :mask-closable="false" class="slider-modal">
@@ -310,7 +468,11 @@
             :class="{ verified: sliderVerified }"
             :style="{ left: sliderPuzzleX + 'px' }"
           >
-            <div class="puzzle-piece-bg" :class="`puzzle-bg-${puzzleImageIndex}`" :style="{ backgroundPositionX: -sliderTargetX + 'px' }"></div>
+            <div
+              class="puzzle-piece-bg"
+              :class="`puzzle-bg-${puzzleImageIndex}`"
+              :style="{ backgroundPositionX: -sliderTargetX + 'px' }"
+            ></div>
           </div>
         </div>
         <div class="slider-puzzle-track">
@@ -327,7 +489,9 @@
             <n-icon v-if="!sliderVerified" size="18"><ArrowForwardOutline /></n-icon>
             <n-icon v-else size="18"><CheckmarkOutline /></n-icon>
           </div>
-          <span class="slider-track-tip" v-if="sliderPuzzleX === 0">按住左边按钮拖动完成上方拼图</span>
+          <span v-if="sliderPuzzleX === 0" class="slider-track-tip"
+            >按住左边按钮拖动完成上方拼图</span
+          >
         </div>
         <div class="slider-puzzle-footer">
           <n-button text size="small" @click="initSliderPuzzle">
@@ -341,234 +505,246 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { useMessage, type FormInst, type FormRules } from 'naive-ui'
-import { PersonOutline, LockClosedOutline, GridOutline, AppsOutline, ImageOutline, RefreshOutline, CloseOutline, ArrowForwardOutline, CheckmarkOutline } from '@vicons/ionicons5'
-import { useUserStore } from '@/stores/user'
-import { useSiteStore } from '@/stores/site'
-import { useThemeStore } from '@/stores/theme'
-import { authApi } from '@/api/auth'
-import { configGroupApi } from '@/api/org'
+import { ref, reactive, onMounted, computed } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
+import { useMessage, type FormInst, type FormRules } from 'naive-ui';
+import {
+  PersonOutline,
+  LockClosedOutline,
+  GridOutline,
+  AppsOutline,
+  ImageOutline,
+  RefreshOutline,
+  CloseOutline,
+  ArrowForwardOutline,
+  CheckmarkOutline,
+} from '@vicons/ionicons5';
+import { useUserStore } from '@/stores/user';
+import { useSiteStore } from '@/stores/site';
+import { useThemeStore } from '@/stores/theme';
+import { authApi } from '@/api/auth';
+import { configGroupApi } from '@/api/org';
 
-const router = useRouter()
-const route = useRoute()
-const message = useMessage()
-const userStore = useUserStore()
-const siteStore = useSiteStore()
-const themeStore = useThemeStore()
+const router = useRouter();
+const route = useRoute();
+const message = useMessage();
+const userStore = useUserStore();
+const siteStore = useSiteStore();
+const themeStore = useThemeStore();
 
 // 站点配置（带默认值）
-const siteName = computed(() => siteStore.siteName || 'Mars Admin')
-const siteDescription = computed(() => siteStore.siteDescription || '现代化后台管理系统')
-const siteLogo = computed(() => siteStore.siteLogo)
-const copyright = computed(() => siteStore.copyright || '版权所有 © 成都火星网络科技有限公司 2025-2030')
+const siteName = computed(() => siteStore.siteName || 'Mars Admin');
+const siteDescription = computed(() => siteStore.siteDescription || '现代化后台管理系统');
+const siteLogo = computed(() => siteStore.siteLogo);
+const copyright = computed(
+  () => siteStore.copyright || '版权所有 © 成都火星网络科技有限公司 2025-2030'
+);
 
 // 登录配置
-const captchaEnabled = ref(false)
-const captchaType = ref('image') // image, slider, sms
-const rememberMeEnabled = ref(true)
-const registerEnabled = ref(true)
+const captchaEnabled = ref(false);
+const captchaType = ref('image'); // image, slider, sms
+const rememberMeEnabled = ref(true);
+const registerEnabled = ref(true);
 
 // 验证码
-const captchaImg = ref('')
-const captchaUuid = ref('')
-const captchaLoading = ref(false)
+const captchaImg = ref('');
+const captchaUuid = ref('');
+const captchaLoading = ref(false);
 
 // 滑块验证码弹窗
-const showSliderModal = ref(false)
-const sliderPuzzleX = ref(0) // 拼图块当前位置
-const sliderTargetX = ref(0) // 目标位置
-const sliderDragging = ref(false)
-const sliderVerified = ref(false)
-const sliderStartX = ref(0)
-const puzzleImageIndex = ref(0) // 使用的背景图片索引
+const showSliderModal = ref(false);
+const sliderPuzzleX = ref(0); // 拼图块当前位置
+const sliderTargetX = ref(0); // 目标位置
+const sliderDragging = ref(false);
+const sliderVerified = ref(false);
+const sliderStartX = ref(0);
+const puzzleImageIndex = ref(0); // 使用的背景图片索引
 
 // 短信验证码
-const smsPhone = ref('')
-const smsSending = ref(false)
-const smsCountdown = ref(0)
+const smsPhone = ref('');
+const smsSending = ref(false);
+const smsCountdown = ref(0);
 
 // 加载配置
 async function loadPublicConfig() {
   try {
-    const config = await configGroupApi.getPublicConfig()
-    captchaEnabled.value = config.login?.captchaEnabled || false
-    captchaType.value = config.login?.captchaType || 'image'
-    rememberMeEnabled.value = config.login?.rememberMe !== false
-    registerEnabled.value = config.register?.enabled !== false
+    const config = await configGroupApi.getPublicConfig();
+    captchaEnabled.value = config.login?.captchaEnabled || false;
+    captchaType.value = config.login?.captchaType || 'image';
+    rememberMeEnabled.value = config.login?.rememberMe !== false;
+    registerEnabled.value = config.register?.enabled !== false;
 
     // 如果启用图片验证码，加载验证码
     if (captchaEnabled.value && captchaType.value === 'image') {
-      await loadCaptcha()
+      await loadCaptcha();
     }
   } catch (error) {
-    console.error('加载配置失败', error)
+    console.error('加载配置失败', error);
   }
 }
 
 // 加载图片验证码
 async function loadCaptcha() {
-  captchaLoading.value = true
+  captchaLoading.value = true;
   try {
-    const result = await authApi.getCaptcha()
-    captchaImg.value = result.img
-    captchaUuid.value = result.uuid
+    const result = await authApi.getCaptcha();
+    captchaImg.value = result.img;
+    captchaUuid.value = result.uuid;
   } catch (error) {
-    console.error('获取验证码失败', error)
+    console.error('获取验证码失败', error);
   } finally {
-    captchaLoading.value = false
+    captchaLoading.value = false;
   }
 }
 
 // 初始化滑块验证码
 function initSliderPuzzle() {
-  sliderPuzzleX.value = 0
-  sliderVerified.value = false
+  sliderPuzzleX.value = 0;
+  sliderVerified.value = false;
   // 目标位置在 150-250 之间随机
-  sliderTargetX.value = 150 + Math.floor(Math.random() * 100)
+  sliderTargetX.value = 150 + Math.floor(Math.random() * 100);
   // 随机选择一张背景图
-  puzzleImageIndex.value = Math.floor(Math.random() * 3)
+  puzzleImageIndex.value = Math.floor(Math.random() * 3);
 }
 
 // 打开滑块验证弹窗
 function openSliderModal() {
-  initSliderPuzzle()
-  showSliderModal.value = true
+  initSliderPuzzle();
+  showSliderModal.value = true;
 }
 
 // 关闭滑块验证弹窗
 function closeSliderModal() {
-  showSliderModal.value = false
-  sliderPuzzleX.value = 0
+  showSliderModal.value = false;
+  sliderPuzzleX.value = 0;
 }
 
 // 滑块拖动开始
 function onSliderDragStart(e: MouseEvent | TouchEvent) {
-  if (sliderVerified.value) return
-  sliderDragging.value = true
-  const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX
-  sliderStartX.value = clientX - sliderPuzzleX.value
+  if (sliderVerified.value) return;
+  sliderDragging.value = true;
+  const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+  sliderStartX.value = clientX - sliderPuzzleX.value;
 }
 
 // 滑块拖动中
 function onSliderDragMove(e: MouseEvent | TouchEvent) {
-  if (!sliderDragging.value || sliderVerified.value) return
-  const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX
-  let newX = clientX - sliderStartX.value
+  if (!sliderDragging.value || sliderVerified.value) return;
+  const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+  let newX = clientX - sliderStartX.value;
   // 限制范围 0-280
-  newX = Math.max(0, Math.min(280, newX))
-  sliderPuzzleX.value = newX
+  newX = Math.max(0, Math.min(280, newX));
+  sliderPuzzleX.value = newX;
 }
 
 // 滑块拖动结束
 function onSliderDragEnd() {
-  if (!sliderDragging.value || sliderVerified.value) return
-  sliderDragging.value = false
+  if (!sliderDragging.value || sliderVerified.value) return;
+  sliderDragging.value = false;
 
   // 检查是否在目标位置附近（误差 5px）
   if (Math.abs(sliderPuzzleX.value - sliderTargetX.value) < 8) {
-    sliderVerified.value = true
-    sliderPuzzleX.value = sliderTargetX.value // 对齐
-    message.success('验证成功')
+    sliderVerified.value = true;
+    sliderPuzzleX.value = sliderTargetX.value; // 对齐
+    message.success('验证成功');
 
     // 延迟关闭弹窗并执行登录
     setTimeout(() => {
-      closeSliderModal()
-      doLogin()
-    }, 500)
+      closeSliderModal();
+      doLogin();
+    }, 500);
   } else {
     // 验证失败，重置
-    message.warning('验证失败，请重试')
+    message.warning('验证失败，请重试');
     setTimeout(() => {
-      sliderPuzzleX.value = 0
-    }, 300)
+      sliderPuzzleX.value = 0;
+    }, 300);
   }
 }
 
 // 发送短信验证码
 async function sendSmsCode() {
   if (!smsPhone.value || !/^1[3-9]\d{9}$/.test(smsPhone.value)) {
-    message.warning('请输入正确的手机号')
-    return
+    message.warning('请输入正确的手机号');
+    return;
   }
 
-  smsSending.value = true
+  smsSending.value = true;
   try {
-    await authApi.sendSmsCode(smsPhone.value)
-    message.success('验证码已发送，请查看控制台')
+    await authApi.sendSmsCode(smsPhone.value);
+    message.success('验证码已发送，请查看控制台');
 
     // 开始倒计时
-    smsCountdown.value = 60
+    smsCountdown.value = 60;
     const timer = setInterval(() => {
-      smsCountdown.value--
+      smsCountdown.value--;
       if (smsCountdown.value <= 0) {
-        clearInterval(timer)
+        clearInterval(timer);
       }
-    }, 1000)
+    }, 1000);
   } catch (error: any) {
-    message.error(error.message || '发送失败')
+    message.error(error.message || '发送失败');
   } finally {
-    smsSending.value = false
+    smsSending.value = false;
   }
 }
 
 // 加载站点配置
 onMounted(() => {
   if (!siteStore.loaded) {
-    siteStore.loadConfig()
+    siteStore.loadConfig();
   }
-  loadPublicConfig()
-})
+  loadPublicConfig();
+});
 
 // 样式选项
 const styles = [
   { key: 1, name: '经典分栏', icon: GridOutline },
-  { key: 2, name: '左右分栏', icon: AppsOutline }
-]
+  { key: 2, name: '左右分栏', icon: AppsOutline },
+];
 
 // 当前样式
-const currentStyle = ref(parseInt(localStorage.getItem('login-style') || '1'))
+const currentStyle = ref(parseInt(localStorage.getItem('login-style') || '1'));
 
 function switchStyle(style: number) {
-  currentStyle.value = style
-  localStorage.setItem('login-style', style.toString())
+  currentStyle.value = style;
+  localStorage.setItem('login-style', style.toString());
 }
 
-const formRef = ref<FormInst | null>(null)
-const loading = ref(false)
+const formRef = ref<FormInst | null>(null);
+const loading = ref(false);
 
 const formData = reactive({
   username: '',
   password: '',
   code: '',
-  rememberMe: true
-})
+  rememberMe: true,
+});
 
 const rules: FormRules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
-  code: [{ required: true, message: '请输入验证码', trigger: 'blur' }]
-}
+  code: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
+};
 
 async function handleLogin() {
   try {
     // 短信验证码校验
     if (captchaEnabled.value && captchaType.value === 'sms' && !smsPhone.value) {
-      message.warning('请输入手机号')
-      return
+      message.warning('请输入手机号');
+      return;
     }
 
-    await formRef.value?.validate()
+    await formRef.value?.validate();
 
     // 如果是滑块验证码，先弹出验证弹窗
     if (captchaEnabled.value && captchaType.value === 'slider') {
-      openSliderModal()
-      return
+      openSliderModal();
+      return;
     }
 
     // 其他类型直接登录
-    await doLogin()
+    await doLogin();
   } catch (error: any) {
     // 表单验证失败
   }
@@ -576,59 +752,59 @@ async function handleLogin() {
 
 // 执行实际登录
 async function doLogin() {
-  loading.value = true
+  loading.value = true;
   try {
     const loginData: any = {
       username: formData.username,
-      password: formData.password
-    }
+      password: formData.password,
+    };
 
     // 根据验证码类型传递不同参数
     if (captchaEnabled.value) {
       if (captchaType.value === 'image') {
-        loginData.uuid = captchaUuid.value
-        loginData.code = formData.code
+        loginData.uuid = captchaUuid.value;
+        loginData.code = formData.code;
       } else if (captchaType.value === 'slider') {
-        loginData.code = 'slider_verified'
+        loginData.code = 'slider_verified';
       } else if (captchaType.value === 'sms') {
-        loginData.phone = smsPhone.value
-        loginData.code = formData.code
+        loginData.phone = smsPhone.value;
+        loginData.code = formData.code;
       }
     }
 
     // 如果启用记住我
     if (rememberMeEnabled.value) {
-      loginData.rememberMe = formData.rememberMe
+      loginData.rememberMe = formData.rememberMe;
     }
 
-    await userStore.login(loginData)
-    message.success('登录成功')
-    const redirect = route.query.redirect as string
-    router.push(redirect || '/')
+    await userStore.login(loginData);
+    message.success('登录成功');
+    const redirect = route.query.redirect as string;
+    router.push(redirect || '/');
   } catch (error: any) {
     // 刷新验证码
     if (captchaEnabled.value && captchaType.value === 'image') {
-      loadCaptcha()
+      loadCaptcha();
     } else if (captchaEnabled.value && captchaType.value === 'slider') {
-      sliderVerified.value = false
+      sliderVerified.value = false;
     }
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 // 跳转注册页面
 function goRegister() {
-  router.push('/register')
+  router.push('/register');
 }
 
 // 颜色调整函数（调深或调亮）
 function adjustColor(hex: string, percent: number): string {
-  const num = parseInt(hex.replace('#', ''), 16)
-  const r = Math.min(255, Math.max(0, (num >> 16) + percent))
-  const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + percent))
-  const b = Math.min(255, Math.max(0, (num & 0x0000FF) + percent))
-  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`
+  const num = parseInt(hex.replace('#', ''), 16);
+  const r = Math.min(255, Math.max(0, (num >> 16) + percent));
+  const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00ff) + percent));
+  const b = Math.min(255, Math.max(0, (num & 0x0000ff) + percent));
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 </script>
 
@@ -701,7 +877,7 @@ function adjustColor(hex: string, percent: number): string {
 
 /* ==================== 样式一：左右分栏式 ==================== */
 .style-1 {
-  background: linear-gradient(135deg, #F9FAFB 0%, #E5E7EB 100%);
+  background: linear-gradient(135deg, #f9fafb 0%, #e5e7eb 100%);
   padding: 20px;
 }
 
@@ -710,7 +886,7 @@ function adjustColor(hex: string, percent: number): string {
   width: 100%;
   max-width: 1000px;
   min-height: 600px;
-  background: #FFFFFF;
+  background: #ffffff;
   border-radius: 24px;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
   overflow: hidden;
@@ -718,7 +894,7 @@ function adjustColor(hex: string, percent: number): string {
 
 .login-banner {
   flex: 1;
-  background: linear-gradient(135deg, #111827 0%, #1F2937 100%);
+  background: linear-gradient(135deg, #111827 0%, #1f2937 100%);
   padding: 48px;
   display: flex;
   flex-direction: column;
@@ -741,7 +917,7 @@ function adjustColor(hex: string, percent: number): string {
   .logo-icon {
     width: 48px;
     height: 48px;
-    background: #FFFFFF;
+    background: #ffffff;
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -775,14 +951,14 @@ function adjustColor(hex: string, percent: number): string {
   .logo-text {
     font-size: 24px;
     font-weight: 700;
-    color: #FFFFFF;
+    color: #ffffff;
   }
 }
 
 .banner-title {
   font-size: 36px;
   font-weight: 700;
-  color: #FFFFFF;
+  color: #ffffff;
   margin-bottom: 16px;
 }
 
@@ -803,7 +979,7 @@ function adjustColor(hex: string, percent: number): string {
   align-items: center;
   gap: 12px;
   font-size: 15px;
-  color: #D1D5DB;
+  color: #d1d5db;
 
   .feature-icon {
     width: 36px;
@@ -839,9 +1015,25 @@ function adjustColor(hex: string, percent: number): string {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.03);
 
-  &.circle-1 { width: 400px; height: 400px; top: -100px; right: -100px; }
-  &.circle-2 { width: 300px; height: 300px; bottom: -50px; left: -50px; }
-  &.circle-3 { width: 200px; height: 200px; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  &.circle-1 {
+    width: 400px;
+    height: 400px;
+    top: -100px;
+    right: -100px;
+  }
+  &.circle-2 {
+    width: 300px;
+    height: 300px;
+    bottom: -50px;
+    left: -50px;
+  }
+  &.circle-3 {
+    width: 200px;
+    height: 200px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
 }
 
 .login-form-wrapper {
@@ -866,7 +1058,7 @@ function adjustColor(hex: string, percent: number): string {
 
 .form-subtitle {
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
   margin-bottom: 24px;
 }
 
@@ -890,7 +1082,7 @@ function adjustColor(hex: string, percent: number): string {
   height: 40px;
   border-radius: 6px;
   cursor: pointer;
-  border: 1px solid #E5E7EB;
+  border: 1px solid #e5e7eb;
 
   &:hover {
     opacity: 0.8;
@@ -1023,7 +1215,9 @@ function adjustColor(hex: string, percent: number): string {
   }
 
   &.verified {
-    box-shadow: 0 0 0 3px #22c55e, 0 2px 10px rgba(0, 0, 0, 0.3);
+    box-shadow:
+      0 0 0 3px #22c55e,
+      0 2px 10px rgba(0, 0, 0, 0.3);
   }
 }
 
@@ -1087,7 +1281,9 @@ function adjustColor(hex: string, percent: number): string {
   justify-content: center;
   cursor: grab;
   z-index: 1;
-  transition: background 0.2s, box-shadow 0.2s;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
   color: #6b7280;
 
   &:hover {
@@ -1222,7 +1418,7 @@ function adjustColor(hex: string, percent: number): string {
   left: 0;
   right: 0;
   text-align: center;
-  color: #6B7280;
+  color: #6b7280;
   font-size: 13px;
 }
 
@@ -1239,7 +1435,7 @@ function adjustColor(hex: string, percent: number): string {
 
 /* ==================== 样式三：毛玻璃 ==================== */
 .style-3 {
-  background: linear-gradient(135deg, #111827 0%, #1F2937 50%, #111827 100%);
+  background: linear-gradient(135deg, #111827 0%, #1f2937 50%, #111827 100%);
 }
 
 .style3-bg {
@@ -1383,5 +1579,4 @@ function adjustColor(hex: string, percent: number): string {
     padding: 32px;
   }
 }
-
 </style>

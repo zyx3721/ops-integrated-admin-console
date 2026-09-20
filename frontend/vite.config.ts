@@ -1,26 +1,28 @@
-import { defineConfig, loadEnv } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import { resolve } from 'path'
+import { defineConfig, loadEnv } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import { resolve } from 'path';
 
 function normalizeBaseURL(raw: string): string {
-  return String(raw || '').trim().replace(/\/+$/, '')
+  return String(raw || '')
+    .trim()
+    .replace(/\/+$/, '');
 }
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd())
-  const apiTarget = normalizeBaseURL(env.VITE_API_BASE || 'http://localhost:8080')
+  const env = loadEnv(mode, process.cwd());
+  const apiTarget = normalizeBaseURL(env.VITE_API_BASE || 'http://localhost:8080');
 
   return {
     plugins: [vue()],
     base: '/',
     resolve: {
       alias: {
-        '@': resolve(__dirname, 'src')
-      }
+        '@': resolve(__dirname, 'src'),
+      },
     },
     build: {
       outDir: resolve(__dirname, 'dist'),
-      emptyOutDir: true
+      emptyOutDir: true,
     },
     server: {
       // 监听 0.0.0.0 以便在局域网 / 容器环境中通过 IP 访问开发服务器
@@ -30,9 +32,9 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: apiTarget,
           changeOrigin: true,
-          ws: true
-        }
-      }
-    }
-  }
-})
+          ws: true,
+        },
+      },
+    },
+  };
+});

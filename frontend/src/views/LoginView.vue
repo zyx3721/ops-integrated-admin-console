@@ -46,7 +46,12 @@
               />
             </n-form-item>
 
-            <div :class="['login-options', mode === 'register' ? 'is-register-options' : 'is-login-options']">
+            <div
+              :class="[
+                'login-options',
+                mode === 'register' ? 'is-register-options' : 'is-login-options',
+              ]"
+            >
               <n-checkbox v-if="mode === 'login'" v-model:checked="rememberMe">记住我</n-checkbox>
               <span v-else class="login-options-placeholder"></span>
               <n-button text type="primary" class="switch-link" @click="switchMode">
@@ -54,7 +59,13 @@
               </n-button>
             </div>
 
-            <n-button class="login-submit" block type="primary" :loading="loading" @click="onPrimaryAction">
+            <n-button
+              class="login-submit"
+              block
+              type="primary"
+              :loading="loading"
+              @click="onPrimaryAction"
+            >
               {{ mode === 'login' ? '登录' : '注册' }}
             </n-button>
           </n-form>
@@ -65,126 +76,126 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
-import { NCard, NForm, NFormItem, NInput, NButton, NCheckbox, useMessage } from 'naive-ui'
-import { useAuthStore } from '@/stores/auth'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { useRouter } from 'vue-router';
+import { NCard, NForm, NFormItem, NInput, NButton, NCheckbox, useMessage } from 'naive-ui';
+import { useAuthStore } from '@/stores/auth';
 
-const router = useRouter()
-const message = useMessage()
-const auth = useAuthStore()
+const router = useRouter();
+const message = useMessage();
+const auth = useAuthStore();
 
-const REMEMBER_FLAG_KEY = 'ops_remember_login'
-const REMEMBER_USERNAME_KEY = 'ops_remember_username'
-const REMEMBER_PASSWORD_KEY = 'ops_remember_password'
+const REMEMBER_FLAG_KEY = 'ops_remember_login';
+const REMEMBER_USERNAME_KEY = 'ops_remember_username';
+const REMEMBER_PASSWORD_KEY = 'ops_remember_password';
 
 function loadRememberedLogin() {
-  const remembered = localStorage.getItem(REMEMBER_FLAG_KEY) === '1'
+  const remembered = localStorage.getItem(REMEMBER_FLAG_KEY) === '1';
   if (!remembered) {
-    return { remembered: false, username: '', password: '' }
+    return { remembered: false, username: '', password: '' };
   }
   return {
     remembered: true,
     username: localStorage.getItem(REMEMBER_USERNAME_KEY) || '',
     password: localStorage.getItem(REMEMBER_PASSWORD_KEY) || '',
-  }
+  };
 }
 
 function persistRememberedLogin(remember: boolean, loginUsername: string, loginPassword: string) {
   if (!remember) {
-    localStorage.removeItem(REMEMBER_FLAG_KEY)
-    localStorage.removeItem(REMEMBER_USERNAME_KEY)
-    localStorage.removeItem(REMEMBER_PASSWORD_KEY)
-    return
+    localStorage.removeItem(REMEMBER_FLAG_KEY);
+    localStorage.removeItem(REMEMBER_USERNAME_KEY);
+    localStorage.removeItem(REMEMBER_PASSWORD_KEY);
+    return;
   }
-  localStorage.setItem(REMEMBER_FLAG_KEY, '1')
-  localStorage.setItem(REMEMBER_USERNAME_KEY, loginUsername)
-  localStorage.setItem(REMEMBER_PASSWORD_KEY, loginPassword)
+  localStorage.setItem(REMEMBER_FLAG_KEY, '1');
+  localStorage.setItem(REMEMBER_USERNAME_KEY, loginUsername);
+  localStorage.setItem(REMEMBER_PASSWORD_KEY, loginPassword);
 }
 
-const rememberedLogin = loadRememberedLogin()
+const rememberedLogin = loadRememberedLogin();
 const initialLoginState = {
   username: rememberedLogin.username,
   password: rememberedLogin.password,
   remember: rememberedLogin.remembered,
-}
+};
 
-const mode = ref<'login' | 'register'>('login')
-const loginUsername = ref(rememberedLogin.username)
-const loginPassword = ref(rememberedLogin.password)
-const registerUsername = ref('')
-const registerPassword = ref('')
-const registerConfirmPassword = ref('')
-const rememberMe = ref(rememberedLogin.remembered)
-const loading = ref(false)
-const isMobile = ref(typeof window !== 'undefined' ? window.innerWidth <= 768 : false)
+const mode = ref<'login' | 'register'>('login');
+const loginUsername = ref(rememberedLogin.username);
+const loginPassword = ref(rememberedLogin.password);
+const registerUsername = ref('');
+const registerPassword = ref('');
+const registerConfirmPassword = ref('');
+const rememberMe = ref(rememberedLogin.remembered);
+const loading = ref(false);
+const isMobile = ref(typeof window !== 'undefined' ? window.innerWidth <= 768 : false);
 
 function syncViewportState() {
-  isMobile.value = window.innerWidth <= 768
+  isMobile.value = window.innerWidth <= 768;
 }
 
 onMounted(() => {
-  window.addEventListener('resize', syncViewportState)
-  syncViewportState()
-})
+  window.addEventListener('resize', syncViewportState);
+  syncViewportState();
+});
 
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', syncViewportState)
-})
+  window.removeEventListener('resize', syncViewportState);
+});
 
-watch(rememberMe, (checked) => {
+watch(rememberMe, checked => {
   if (!checked) {
-    persistRememberedLogin(false, '', '')
+    persistRememberedLogin(false, '', '');
   }
-})
+});
 
 function resetLoginFormToInitial() {
-  loginUsername.value = initialLoginState.username
-  loginPassword.value = initialLoginState.password
-  rememberMe.value = initialLoginState.remember
+  loginUsername.value = initialLoginState.username;
+  loginPassword.value = initialLoginState.password;
+  rememberMe.value = initialLoginState.remember;
 }
 
 function resetRegisterFormToInitial() {
-  registerUsername.value = ''
-  registerPassword.value = ''
-  registerConfirmPassword.value = ''
+  registerUsername.value = '';
+  registerPassword.value = '';
+  registerConfirmPassword.value = '';
 }
 
 function switchMode() {
   if (mode.value === 'login') {
-    resetRegisterFormToInitial()
-    mode.value = 'register'
-    return
+    resetRegisterFormToInitial();
+    mode.value = 'register';
+    return;
   }
-  resetLoginFormToInitial()
-  mode.value = 'login'
+  resetLoginFormToInitial();
+  mode.value = 'login';
 }
 
 async function onLogin() {
   if (!loginUsername.value.trim() || !loginPassword.value.trim()) {
-    message.error('请完整填写登录信息')
-    return
+    message.error('请完整填写登录信息');
+    return;
   }
   const res = await fetch(`${auth.apiBase}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username: loginUsername.value.trim(), password: loginPassword.value }),
-  })
-  const data = await res.json().catch(() => ({}))
+  });
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || '登录失败')
+    throw new Error(data.error || '登录失败');
   }
-  persistRememberedLogin(rememberMe.value, loginUsername.value.trim(), loginPassword.value)
+  persistRememberedLogin(rememberMe.value, loginUsername.value.trim(), loginPassword.value);
   auth.setSession(
     data.token,
     data.username,
     String(data.expire_at || ''),
-    Number(data.session_idle_ttl_seconds || 3600),
-  )
+    Number(data.session_idle_ttl_seconds || 3600)
+  );
   if (data.default_pwd) {
-    message.warning('当前仍是默认密码，建议登录后尽快修改')
+    message.warning('当前仍是默认密码，建议登录后尽快修改');
   }
-  await router.push('/')
+  await router.push('/');
 }
 
 async function onRegister() {
@@ -193,16 +204,16 @@ async function onRegister() {
     !registerPassword.value.trim() ||
     !registerConfirmPassword.value.trim()
   ) {
-    message.error('请完整填写注册信息')
-    return
+    message.error('请完整填写注册信息');
+    return;
   }
   if (registerPassword.value !== registerConfirmPassword.value) {
-    message.error('两次输入密码不一致')
-    return
+    message.error('两次输入密码不一致');
+    return;
   }
   if (registerPassword.value.trim().length < 8) {
-    message.error('密码长度至少 8 位')
-    return
+    message.error('密码长度至少 8 位');
+    return;
   }
   const res = await fetch(`${auth.apiBase}/api/auth/register`, {
     method: 'POST',
@@ -211,30 +222,30 @@ async function onRegister() {
       username: registerUsername.value.trim(),
       password: registerPassword.value,
     }),
-  })
-  const data = await res.json().catch(() => ({}))
+  });
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || '注册失败')
+    throw new Error(data.error || '注册失败');
   }
-  message.success('注册成功，请使用新账号登录')
-  mode.value = 'login'
-  registerUsername.value = ''
-  registerPassword.value = ''
-  registerConfirmPassword.value = ''
+  message.success('注册成功，请使用新账号登录');
+  mode.value = 'login';
+  registerUsername.value = '';
+  registerPassword.value = '';
+  registerConfirmPassword.value = '';
 }
 
 async function onPrimaryAction() {
-  loading.value = true
+  loading.value = true;
   try {
     if (mode.value === 'login') {
-      await onLogin()
+      await onLogin();
     } else {
-      await onRegister()
+      await onRegister();
     }
   } catch (e: any) {
-    message.error(e?.message || (mode.value === 'login' ? '登录失败' : '注册失败'))
+    message.error(e?.message || (mode.value === 'login' ? '登录失败' : '注册失败'));
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 </script>
@@ -475,4 +486,3 @@ async function onPrimaryAction() {
   }
 }
 </style>
-

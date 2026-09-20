@@ -1,8 +1,10 @@
-html, body, #app {
+html,
+body,
+#app {
   margin: 0;
   width: 100%;
   min-height: 100vh;
-  font-family: "Segoe UI", "PingFang SC", sans-serif;
+  font-family: 'Segoe UI', 'PingFang SC', sans-serif;
 }
 
 .login-wrap {

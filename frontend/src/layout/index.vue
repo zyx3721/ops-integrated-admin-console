@@ -1,5 +1,9 @@
 <template>
-  <n-layout :has-sider="layoutConfig.siderPosition !== 'top'" class="layout" :class="layoutConfig.siderPosition === 'top' ? 'layout-top' : ''">
+  <n-layout
+    :has-sider="layoutConfig.siderPosition !== 'top'"
+    class="layout"
+    :class="layoutConfig.siderPosition === 'top' ? 'layout-top' : ''"
+  >
     <!-- 侧边栏（左侧/右侧模式） -->
     <n-layout-sider
       v-if="layoutConfig.siderPosition !== 'top'"
@@ -10,15 +14,35 @@
       :collapsed="collapsed"
       show-trigger
       :position="layoutConfig.siderPosition === 'right' ? 'right' : 'left'"
+      class="layout-sider"
+      :class="[
+        `theme-${layoutConfig.theme}`,
+        layoutConfig.siderPosition === 'right' ? 'sider-right' : '',
+      ]"
       @collapse="collapsed = true"
       @expand="collapsed = false"
-      class="layout-sider"
-      :class="[`theme-${layoutConfig.theme}`, layoutConfig.siderPosition === 'right' ? 'sider-right' : '']"
     >
       <!-- Logo -->
-      <div class="logo" :class="{ 'logo-collapsed': collapsed, 'logo-primary': themeStore.headerUsePrimaryColor }" :style="themeStore.headerUsePrimaryColor ? { background: themeStore.primaryColor, borderBottomColor: themeStore.primaryColor } : {}">
+      <div
+        class="logo"
+        :class="{ 'logo-collapsed': collapsed, 'logo-primary': themeStore.headerUsePrimaryColor }"
+        :style="
+          themeStore.headerUsePrimaryColor
+            ? { background: themeStore.primaryColor, borderBottomColor: themeStore.primaryColor }
+            : {}
+        "
+      >
         <img v-if="siteLogo" :src="siteLogo" class="logo-img" alt="Logo" />
-        <div v-else class="logo-icon" :style="{ background: themeStore.headerUsePrimaryColor ? '#fff' : themeStore.primaryColor, color: themeStore.headerUsePrimaryColor ? themeStore.primaryColor : '#fff' }">{{ siteName.charAt(0) }}</div>
+        <div
+          v-else
+          class="logo-icon"
+          :style="{
+            background: themeStore.headerUsePrimaryColor ? '#fff' : themeStore.primaryColor,
+            color: themeStore.headerUsePrimaryColor ? themeStore.primaryColor : '#fff',
+          }"
+        >
+          {{ siteName.charAt(0) }}
+        </div>
         <transition name="fade">
           <span v-if="!collapsed" class="logo-text">{{ siteName }}</span>
         </transition>
@@ -31,19 +55,36 @@
         :collapsed-icon-size="22"
         :options="menuOptions"
         :value="activeMenu"
-        @update:value="handleMenuClick"
         class="layout-menu"
+        @update:value="handleMenuClick"
       />
     </n-layout-sider>
 
     <!-- 主内容区 -->
     <n-layout>
       <!-- 顶部导航 -->
-      <n-layout-header bordered class="layout-header" :class="[`theme-${layoutConfig.theme}`, { 'header-primary': themeStore.headerUsePrimaryColor }]" :style="headerStyle">
+      <n-layout-header
+        bordered
+        class="layout-header"
+        :class="[
+          `theme-${layoutConfig.theme}`,
+          { 'header-primary': themeStore.headerUsePrimaryColor },
+        ]"
+        :style="headerStyle"
+      >
         <!-- 顶部菜单模式下的Logo -->
         <div v-if="layoutConfig.siderPosition === 'top'" class="header-logo">
           <img v-if="siteLogo" :src="siteLogo" class="logo-img" alt="Logo" />
-          <div v-else class="logo-icon" :style="{ background: themeStore.headerUsePrimaryColor ? '#fff' : themeStore.primaryColor, color: themeStore.headerUsePrimaryColor ? themeStore.primaryColor : '#fff' }">{{ siteName.charAt(0) }}</div>
+          <div
+            v-else
+            class="logo-icon"
+            :style="{
+              background: themeStore.headerUsePrimaryColor ? '#fff' : themeStore.primaryColor,
+              color: themeStore.headerUsePrimaryColor ? themeStore.primaryColor : '#fff',
+            }"
+          >
+            {{ siteName.charAt(0) }}
+          </div>
           <span class="logo-text">{{ siteName }}</span>
         </div>
 
@@ -67,7 +108,7 @@
 
         <div class="header-right">
           <!-- 菜单搜索 -->
-          <n-popover trigger="click" placement="bottom" :width="400" v-model:show="searchVisible">
+          <n-popover v-model:show="searchVisible" trigger="click" placement="bottom" :width="400">
             <template #trigger>
               <div class="header-icon" title="搜索菜单">
                 <n-icon size="20"><SearchOutline /></n-icon>
@@ -85,7 +126,7 @@
                   <n-icon><SearchOutline /></n-icon>
                 </template>
               </n-input>
-              <div class="search-results" v-if="searchResults.length > 0">
+              <div v-if="searchResults.length > 0" class="search-results">
                 <div
                   v-for="item in searchResults"
                   :key="item.key"
@@ -99,12 +140,21 @@
                   <span class="result-path">{{ item.path }}</span>
                 </div>
               </div>
-              <n-empty v-else-if="searchKeyword" description="未找到匹配菜单" size="small" style="padding: 20px 0" />
+              <n-empty
+                v-else-if="searchKeyword"
+                description="未找到匹配菜单"
+                size="small"
+                style="padding: 20px 0"
+              />
             </div>
           </n-popover>
 
           <!-- 全屏 -->
-          <div class="header-icon" @click="toggleFullscreen" :title="isFullscreen ? '退出全屏' : '全屏'">
+          <div
+            class="header-icon"
+            :title="isFullscreen ? '退出全屏' : '全屏'"
+            @click="toggleFullscreen"
+          >
             <n-icon size="20">
               <ContractOutline v-if="isFullscreen" />
               <ExpandOutline v-else />
@@ -168,7 +218,11 @@
                     @click="setTheme(theme.value)"
                   >
                     <div class="theme-mode-preview" :style="{ background: theme.color }">
-                      <n-icon v-if="layoutConfig.theme === theme.value" :color="theme.value === 'light' ? '#18a058' : '#fff'"><CheckmarkOutline /></n-icon>
+                      <n-icon
+                        v-if="layoutConfig.theme === theme.value"
+                        :color="theme.value === 'light' ? '#18a058' : '#fff'"
+                        ><CheckmarkOutline
+                      /></n-icon>
                     </div>
                     <span>{{ theme.label }}</span>
                   </div>
@@ -186,27 +240,42 @@
                     :title="item.name"
                     @click="themeStore.setPrimaryColor(item.color)"
                   >
-                    <n-icon v-if="themeStore.primaryColor === item.color" color="#fff"><CheckmarkOutline /></n-icon>
+                    <n-icon v-if="themeStore.primaryColor === item.color" color="#fff"
+                      ><CheckmarkOutline
+                    /></n-icon>
                   </div>
                 </div>
               </div>
               <div class="theme-section">
                 <div class="theme-switch-row">
                   <span class="theme-title" style="margin-bottom: 0">顶栏应用主题色</span>
-                  <n-switch :value="themeStore.headerUsePrimaryColor" @update:value="themeStore.setHeaderUsePrimaryColor" size="small" />
+                  <n-switch
+                    :value="themeStore.headerUsePrimaryColor"
+                    size="small"
+                    @update:value="themeStore.setHeaderUsePrimaryColor"
+                  />
                 </div>
               </div>
               <div class="theme-section">
                 <div class="theme-switch-row">
                   <span class="theme-title" style="margin-bottom: 0">显示页签</span>
-                  <n-switch :value="themeStore.showTabs" @update:value="themeStore.setShowTabs" size="small" />
+                  <n-switch
+                    :value="themeStore.showTabs"
+                    size="small"
+                    @update:value="themeStore.setShowTabs"
+                  />
                 </div>
               </div>
             </div>
           </n-popover>
 
           <!-- 消息通知 -->
-          <n-popover trigger="click" placement="bottom-end" :width="360" @update:show="handleMessagePopoverShow">
+          <n-popover
+            trigger="click"
+            placement="bottom-end"
+            :width="360"
+            @update:show="handleMessagePopoverShow"
+          >
             <template #trigger>
               <n-badge :value="messageStore.totalUnread()" :max="99" :show-zero="false">
                 <div class="header-icon" title="消息通知">
@@ -216,28 +285,49 @@
             </template>
             <div class="message-popover">
               <div class="message-tabs">
-                <n-tabs v-model:value="messageTab" type="line" size="small" @update:value="handleTabChange" class="message-tabs-inner">
+                <n-tabs
+                  v-model:value="messageTab"
+                  type="line"
+                  size="small"
+                  class="message-tabs-inner"
+                  @update:value="handleTabChange"
+                >
                   <n-tab-pane name="notice" tab="通知">
                     <template #tab>
-                      <n-badge :value="messageStore.noticeCount" :max="99" :show-zero="false" :offset="[8, -2]">
+                      <n-badge
+                        :value="messageStore.noticeCount"
+                        :max="99"
+                        :show-zero="false"
+                        :offset="[8, -2]"
+                      >
                         <span class="tab-text">通知</span>
                       </n-badge>
                     </template>
                   </n-tab-pane>
                   <n-tab-pane name="chat" tab="消息">
                     <template #tab>
-                      <n-badge :value="messageStore.chatCount" :max="99" :show-zero="false" :offset="[8, -2]">
+                      <n-badge
+                        :value="messageStore.chatCount"
+                        :max="99"
+                        :show-zero="false"
+                        :offset="[8, -2]"
+                      >
                         <span class="tab-text">消息</span>
                       </n-badge>
                     </template>
                   </n-tab-pane>
                 </n-tabs>
               </div>
-              <div class="message-list" ref="messageListRef" @scroll="handleMessageScroll">
+              <div ref="messageListRef" class="message-list" @scroll="handleMessageScroll">
                 <n-spin :show="messageLoading && messagePage === 1">
                   <!-- 通知列表 -->
                   <template v-if="messageTab === 'notice'">
-                    <div v-for="item in recentNotices" :key="item.id" class="message-item" @click="handleNoticeClick(item)">
+                    <div
+                      v-for="item in recentNotices"
+                      :key="item.id"
+                      class="message-item"
+                      @click="handleNoticeClick(item)"
+                    >
                       <div class="message-item-header">
                         <n-tag :type="item.noticeType === 1 ? 'info' : 'warning'" size="small">
                           {{ item.noticeType === 1 ? '通知' : '公告' }}
@@ -247,11 +337,21 @@
                       <div class="message-title">{{ item.title }}</div>
                       <div class="message-content">{{ stripHtml(item.content) }}</div>
                     </div>
-                    <n-empty v-if="recentNotices.length === 0 && !messageLoading" description="暂无通知" size="small" style="padding: 30px 0" />
+                    <n-empty
+                      v-if="recentNotices.length === 0 && !messageLoading"
+                      description="暂无通知"
+                      size="small"
+                      style="padding: 30px 0"
+                    />
                   </template>
                   <!-- 聊天消息列表 -->
                   <template v-else>
-                    <div v-for="item in recentChats" :key="item.senderId || item.id" class="message-item" @click="handleChatClick(item)">
+                    <div
+                      v-for="item in recentChats"
+                      :key="item.senderId || item.id"
+                      class="message-item"
+                      @click="handleChatClick(item)"
+                    >
                       <div class="message-item-row">
                         <n-avatar round size="small" :src="item.senderAvatar">
                           {{ item.senderName?.charAt(0) || 'U' }}
@@ -265,19 +365,32 @@
                         </div>
                       </div>
                     </div>
-                    <n-empty v-if="recentChats.length === 0 && !messageLoading" description="暂无消息" size="small" style="padding: 30px 0" />
+                    <n-empty
+                      v-if="recentChats.length === 0 && !messageLoading"
+                      description="暂无消息"
+                      size="small"
+                      style="padding: 30px 0"
+                    />
                   </template>
                 </n-spin>
                 <!-- 加载更多 -->
                 <div v-if="messageLoading && messagePage > 1" class="message-loading">
                   <n-spin size="small" />
                 </div>
-                <div v-if="!hasMoreMessages && (recentNotices.length > 0 || recentChats.length > 0)" class="message-no-more">
+                <div
+                  v-if="!hasMoreMessages && (recentNotices.length > 0 || recentChats.length > 0)"
+                  class="message-no-more"
+                >
                   没有更多了
                 </div>
               </div>
               <div class="message-footer">
-                <n-button v-if="messageStore.noticeCount > 0 && messageTab === 'notice'" text size="small" @click="handleMarkAllRead">
+                <n-button
+                  v-if="messageStore.noticeCount > 0 && messageTab === 'notice'"
+                  text
+                  size="small"
+                  @click="handleMarkAllRead"
+                >
                   全部已读
                 </n-button>
                 <n-button text type="primary" @click="goToMessage">查看全部</n-button>
@@ -287,11 +400,7 @@
 
           <n-dropdown :options="userOptions" @select="handleUserAction">
             <div class="user-info">
-              <n-avatar
-                round
-                size="small"
-                :src="userStore.avatar || undefined"
-              >
+              <n-avatar round size="small" :src="userStore.avatar || undefined">
                 {{ userStore.nickname?.charAt(0) || 'U' }}
               </n-avatar>
               <span class="user-name">{{ userStore.nickname }}</span>
@@ -328,9 +437,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { NIcon, useMessage, useDialog, type MenuOption } from 'naive-ui'
+import { ref, computed, h, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { NIcon, useMessage, useDialog, type MenuOption } from 'naive-ui';
 import {
   HomeOutline,
   SettingsOutline,
@@ -362,95 +471,97 @@ import {
   ExpandOutline,
   ContractOutline,
   ColorPaletteOutline,
-  CheckmarkOutline
-} from '@vicons/ionicons5'
-import { useUserStore } from '@/stores/user'
-import { useMessageStore } from '@/stores/message'
-import { useSiteStore } from '@/stores/site'
-import { useThemeStore, themeColors } from '@/stores/theme'
-import ProfileModal from '@/components/ProfileModal.vue'
-import PasswordModal from '@/components/PasswordModal.vue'
-import MessageNotification from '@/components/MessageNotification.vue'
-import TabBar from '@/components/TabBar.vue'
-import { noticeApi, chatApi, type SysNotice, type ChatMessage } from '@/api/message'
-import { iconMap as externalIconMap } from '@/utils/icons'
+  CheckmarkOutline,
+} from '@vicons/ionicons5';
+import { useUserStore } from '@/stores/user';
+import { useMessageStore } from '@/stores/message';
+import { useSiteStore } from '@/stores/site';
+import { useThemeStore, themeColors } from '@/stores/theme';
+import ProfileModal from '@/components/ProfileModal.vue';
+import PasswordModal from '@/components/PasswordModal.vue';
+import MessageNotification from '@/components/MessageNotification.vue';
+import TabBar from '@/components/TabBar.vue';
+import { noticeApi, chatApi, type SysNotice, type ChatMessage } from '@/api/message';
+import { iconMap as externalIconMap } from '@/utils/icons';
 
-const route = useRoute()
-const router = useRouter()
-const message = useMessage()
-const dialog = useDialog()
-const userStore = useUserStore()
-const messageStore = useMessageStore()
-const siteStore = useSiteStore()
-const themeStore = useThemeStore()
+const route = useRoute();
+const router = useRouter();
+const message = useMessage();
+const dialog = useDialog();
+const userStore = useUserStore();
+const messageStore = useMessageStore();
+const siteStore = useSiteStore();
+const themeStore = useThemeStore();
 
 // 站点配置
-const siteName = computed(() => siteStore.siteName || 'Mars Admin')
-const siteLogo = computed(() => siteStore.siteLogo)
+const siteName = computed(() => siteStore.siteName || 'Mars Admin');
+const siteLogo = computed(() => siteStore.siteLogo);
 
 // 注册全局message
-window.$message = message
+window.$message = message;
 
-const collapsed = ref(false)
-const showProfileModal = ref(false)
-const showPasswordModal = ref(false)
-const messageTab = ref('notice')
+const collapsed = ref(false);
+const showProfileModal = ref(false);
+const showPasswordModal = ref(false);
+const messageTab = ref('notice');
 
 // 消息相关
-const messageLoading = ref(false)
-const recentNotices = ref<SysNotice[]>([])
-const recentChats = ref<ChatMessage[]>([])
-const messagePage = ref(1)
-const hasMoreMessages = ref(true)
-const messageListRef = ref<HTMLElement | null>(null)
+const messageLoading = ref(false);
+const recentNotices = ref<SysNotice[]>([]);
+const recentChats = ref<ChatMessage[]>([]);
+const messagePage = ref(1);
+const hasMoreMessages = ref(true);
+const messageListRef = ref<HTMLElement | null>(null);
 
 // 搜索相关
-const searchVisible = ref(false)
-const searchKeyword = ref('')
-const searchResults = ref<Array<{ key: string; label: string; path: string; iconName: string }>>([])
+const searchVisible = ref(false);
+const searchKeyword = ref('');
+const searchResults = ref<Array<{ key: string; label: string; path: string; iconName: string }>>(
+  []
+);
 
 // 全屏相关
-const isFullscreen = ref(false)
+const isFullscreen = ref(false);
 
 // 布局配置 - 使用 theme store
 const layoutConfig = computed(() => ({
   siderPosition: themeStore.siderPosition,
-  theme: themeStore.mode
-}))
+  theme: themeStore.mode,
+}));
 
 // 主题选项（仅黑白两种）
 const themeOptions = [
   { value: 'dark' as const, color: '#001529', label: '暗色主题' },
-  { value: 'light' as const, color: '#ffffff', label: '亮色主题' }
-]
+  { value: 'light' as const, color: '#ffffff', label: '亮色主题' },
+];
 
 // 顶栏动态样式
 const headerStyle = computed(() => {
   if (themeStore.headerUsePrimaryColor) {
     return {
       background: themeStore.primaryColor,
-      borderBottomColor: themeStore.primaryColor
-    }
+      borderBottomColor: themeStore.primaryColor,
+    };
   }
-  return {}
-})
+  return {};
+});
 
 // 初始化WebSocket和加载未读数
 onMounted(() => {
-  messageStore.initWebSocket()
-  loadUnreadCount()
+  messageStore.initWebSocket();
+  loadUnreadCount();
   // 监听全屏变化
-  document.addEventListener('fullscreenchange', handleFullscreenChange)
-})
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+});
 
 // 加载未读数量
 async function loadUnreadCount() {
   try {
     const [noticeCount, chatCount] = await Promise.all([
       noticeApi.getUnreadCount(),
-      chatApi.getUnreadCount()
-    ])
-    messageStore.setUnreadCount(noticeCount, chatCount)
+      chatApi.getUnreadCount(),
+    ]);
+    messageStore.setUnreadCount(noticeCount, chatCount);
   } catch (error) {
     // 忽略错误
   }
@@ -459,25 +570,25 @@ async function loadUnreadCount() {
 // 跳转到消息页面
 function goToMessage() {
   if (messageTab.value === 'notice') {
-    router.push('/message/notice')
+    router.push('/message/notice');
   } else {
-    router.push('/message/chat')
+    router.push('/message/chat');
   }
 }
 
 // 消息弹窗显示时加载数据
 async function handleMessagePopoverShow(show: boolean) {
   if (show) {
-    loadUnreadCount()
+    loadUnreadCount();
     // 重置分页
-    messagePage.value = 1
-    hasMoreMessages.value = true
+    messagePage.value = 1;
+    hasMoreMessages.value = true;
     if (messageTab.value === 'notice') {
-      recentNotices.value = []
-      await loadRecentNotices()
+      recentNotices.value = [];
+      await loadRecentNotices();
     } else {
-      recentChats.value = []
-      await loadRecentChats()
+      recentChats.value = [];
+      await loadRecentChats();
     }
   }
 }
@@ -485,68 +596,72 @@ async function handleMessagePopoverShow(show: boolean) {
 // Tab 切换时加载数据
 async function handleTabChange(tab: string) {
   // 重置分页
-  messagePage.value = 1
-  hasMoreMessages.value = true
+  messagePage.value = 1;
+  hasMoreMessages.value = true;
   if (tab === 'notice') {
-    recentNotices.value = []
-    await loadRecentNotices()
+    recentNotices.value = [];
+    await loadRecentNotices();
   } else {
-    recentChats.value = []
-    await loadRecentChats()
+    recentChats.value = [];
+    await loadRecentChats();
   }
 }
 
 // 加载最近通知
 async function loadRecentNotices(append = false) {
-  if (messageLoading.value) return
+  if (messageLoading.value) return;
   try {
-    messageLoading.value = true
-    const res = await noticeApi.myNotices({ page: messagePage.value, pageSize: 10 })
-    const list = res.list || []
+    messageLoading.value = true;
+    const res = await noticeApi.myNotices({ page: messagePage.value, pageSize: 10 });
+    const list = res.list || [];
     if (append) {
-      recentNotices.value = [...recentNotices.value, ...list]
+      recentNotices.value = [...recentNotices.value, ...list];
     } else {
-      recentNotices.value = list
+      recentNotices.value = list;
     }
-    hasMoreMessages.value = list.length >= 10
+    hasMoreMessages.value = list.length >= 10;
   } catch (error) {
     // 忽略错误
   } finally {
-    messageLoading.value = false
+    messageLoading.value = false;
   }
 }
 
 // 加载最近聊天
 async function loadRecentChats(append = false) {
-  if (messageLoading.value) return
+  if (messageLoading.value) return;
   try {
-    messageLoading.value = true
-    const res = await chatApi.getContacts()
-    const list = res || []
+    messageLoading.value = true;
+    const res = await chatApi.getContacts();
+    const list = res || [];
     if (append) {
-      recentChats.value = [...recentChats.value, ...list]
+      recentChats.value = [...recentChats.value, ...list];
     } else {
-      recentChats.value = list
+      recentChats.value = list;
     }
     // 聊天联系人一次性加载，不分页
-    hasMoreMessages.value = false
+    hasMoreMessages.value = false;
   } catch (error) {
     // 忽略错误
   } finally {
-    messageLoading.value = false
+    messageLoading.value = false;
   }
 }
 
 // 滚动加载更多
 function handleMessageScroll(e: Event) {
-  const target = e.target as HTMLElement
-  const { scrollTop, scrollHeight, clientHeight } = target
-  
+  const target = e.target as HTMLElement;
+  const { scrollTop, scrollHeight, clientHeight } = target;
+
   // 距离底部 50px 时加载更多
-  if (scrollHeight - scrollTop - clientHeight < 50 && hasMoreMessages.value && !messageLoading.value) {
-    messagePage.value++
+  if (
+    scrollHeight - scrollTop - clientHeight < 50 &&
+    hasMoreMessages.value &&
+    !messageLoading.value
+  ) {
+    messagePage.value++;
     if (messageTab.value === 'notice') {
-      loadRecentNotices(true)
+      loadRecentNotices(true);
     }
     // 聊天不做分页
   }
@@ -555,12 +670,12 @@ function handleMessageScroll(e: Event) {
 // 标记全部已读
 async function handleMarkAllRead() {
   try {
-    await noticeApi.markAllAsRead()
-    messageStore.clearNoticeCount()
+    await noticeApi.markAllAsRead();
+    messageStore.clearNoticeCount();
     // 刷新列表
-    messagePage.value = 1
-    await loadRecentNotices()
-    message.success('已全部标记为已读')
+    messagePage.value = 1;
+    await loadRecentNotices();
+    message.success('已全部标记为已读');
   } catch (error) {
     // 忽略
   }
@@ -568,23 +683,23 @@ async function handleMarkAllRead() {
 
 // 格式化消息时间
 function formatMessageTime(time: string | undefined): string {
-  if (!time) return ''
-  const date = new Date(time)
-  const now = new Date()
-  const diff = now.getTime() - date.getTime()
-  
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前'
-  if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前'
-  if (diff < 604800000) return Math.floor(diff / 86400000) + '天前'
-  
-  return `${date.getMonth() + 1}/${date.getDate()}`
+  if (!time) return '';
+  const date = new Date(time);
+  const now = new Date();
+  const diff = now.getTime() - date.getTime();
+
+  if (diff < 60000) return '刚刚';
+  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+  if (diff < 604800000) return Math.floor(diff / 86400000) + '天前';
+
+  return `${date.getMonth() + 1}/${date.getDate()}`;
 }
 
 // 去除 HTML 标签
 function stripHtml(html: string | undefined): string {
-  if (!html) return ''
-  return html.replace(/<[^>]*>/g, '').substring(0, 50)
+  if (!html) return '';
+  return html.replace(/<[^>]*>/g, '').substring(0, 50);
 }
 
 // 点击通知
@@ -592,14 +707,14 @@ async function handleNoticeClick(item: SysNotice) {
   // 标记已读
   if (item.id) {
     try {
-      await noticeApi.markAsRead(item.id)
+      await noticeApi.markAsRead(item.id);
       // 刷新未读数量
-      loadUnreadCount()
+      loadUnreadCount();
     } catch (error) {
       // 忽略
     }
   }
-  router.push({ path: '/message/notice', query: { id: item.id?.toString() } })
+  router.push({ path: '/message/notice', query: { id: item.id?.toString() } });
 }
 
 // 点击聊天
@@ -607,48 +722,48 @@ async function handleChatClick(item: ChatMessage) {
   // 标记已读
   if (item.senderId) {
     try {
-      await chatApi.markAsRead(item.senderId)
+      await chatApi.markAsRead(item.senderId);
       // 刷新未读数量
-      loadUnreadCount()
+      loadUnreadCount();
     } catch (error) {
       // 忽略
     }
   }
-  router.push({ path: '/message/chat', query: { userId: item.senderId?.toString() } })
+  router.push({ path: '/message/chat', query: { userId: item.senderId?.toString() } });
 }
 
 // 搜索菜单
 function handleSearch() {
   if (!searchKeyword.value.trim()) {
-    searchResults.value = []
-    return
+    searchResults.value = [];
+    return;
   }
 
-  const keyword = searchKeyword.value.toLowerCase()
-  const results: Array<{ key: string; label: string; path: string; iconName: string }> = []
+  const keyword = searchKeyword.value.toLowerCase();
+  const results: Array<{ key: string; label: string; path: string; iconName: string }> = [];
 
   // 遍历菜单获取所有可搜索项
   function searchMenu(options: any[], parentPath: string = '') {
     for (const item of options) {
-      const label = item.label as string
+      const label = item.label as string;
       if (label.toLowerCase().includes(keyword)) {
         if (!item.children) {
           results.push({
             key: item.key,
             label: label,
             path: parentPath ? `${parentPath} / ${label}` : label,
-            iconName: getIconName(item.key)
-          })
+            iconName: getIconName(item.key),
+          });
         }
       }
       if (item.children) {
-        searchMenu(item.children, parentPath ? `${parentPath} / ${label}` : label)
+        searchMenu(item.children, parentPath ? `${parentPath} / ${label}` : label);
       }
     }
   }
 
-  searchMenu(menuOptions.value)
-  searchResults.value = results.slice(0, 10)
+  searchMenu(menuOptions.value);
+  searchResults.value = results.slice(0, 10);
 }
 
 // 获取图标名称
@@ -670,41 +785,41 @@ function getIconName(key: string): string {
     '/monitor/online': 'PeopleCircleOutline',
     '/monitor/job': 'TimerOutline',
     '/monitor/cache': 'ServerOutline',
-    '/monitor/server': 'DesktopOutline'
-  }
-  return iconMapping[key] || 'MenuOutline'
+    '/monitor/server': 'DesktopOutline',
+  };
+  return iconMapping[key] || 'MenuOutline';
 }
 
 // 跳转到菜单
 function goToMenu(item: { key: string }) {
-  router.push(item.key)
-  searchVisible.value = false
-  searchKeyword.value = ''
-  searchResults.value = []
+  router.push(item.key);
+  searchVisible.value = false;
+  searchKeyword.value = '';
+  searchResults.value = [];
 }
 
 // 切换全屏
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen()
+    document.documentElement.requestFullscreen();
   } else {
-    document.exitFullscreen()
+    document.exitFullscreen();
   }
 }
 
 // 监听全屏变化
 function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement
+  isFullscreen.value = !!document.fullscreenElement;
 }
 
 // 设置布局位置
 function setLayoutPosition(position: 'left' | 'right' | 'top') {
-  themeStore.setSiderPosition(position)
+  themeStore.setSiderPosition(position);
 }
 
 // 设置主题
 function setTheme(theme: 'dark' | 'light') {
-  themeStore.setMode(theme)
+  themeStore.setMode(theme);
 }
 
 // 图标映射
@@ -731,54 +846,54 @@ const iconMap: Record<string, any> = {
   DocumentOutline,
   CloudOutline,
   NotificationsOutline,
-  ChatbubbleOutline
-}
+  ChatbubbleOutline,
+};
 
 // 合并外部图标映射（已在顶部导入）
-Object.assign(iconMap, externalIconMap)
+Object.assign(iconMap, externalIconMap);
 
 // 渲染图标
 function renderIcon(iconName?: string) {
-  if (!iconName) return undefined
-  const icon = iconMap[iconName]
-  if (!icon) return undefined
-  return () => h(NIcon, null, { default: () => h(icon) })
+  if (!iconName) return undefined;
+  const icon = iconMap[iconName];
+  if (!icon) return undefined;
+  return () => h(NIcon, null, { default: () => h(icon) });
 }
 
 // 将后台菜单数据转换为 Naive UI 菜单格式
 function convertMenus(menus: typeof userStore.menus): MenuOption[] {
   if (!menus || !Array.isArray(menus)) {
-    return []
+    return [];
   }
   return menus
     .filter(menu => menu.visible === 1 && menu.type !== 3) // 过滤隐藏菜单和按钮
     .sort((a, b) => a.sort - b.sort) // 按排序字段排序
     .map(menu => {
       // 确保菜单路径是绝对路径（以 / 开头）
-      let menuPath = menu.path || `/menu-${menu.id}`
+      let menuPath = menu.path || `/menu-${menu.id}`;
       if (menuPath && !menuPath.startsWith('/') && menu.type === 2) {
-        menuPath = '/' + menuPath
+        menuPath = '/' + menuPath;
       }
-      
+
       // 外链菜单（目录或菜单类型）使用特殊的 key 格式：external:url
-      const isExternal = menu.isFrame === 1 && menu.component
-      const menuKey = isExternal ? `external:${menu.component}` : menuPath
-      
+      const isExternal = menu.isFrame === 1 && menu.component;
+      const menuKey = isExternal ? `external:${menu.component}` : menuPath;
+
       const option: MenuOption = {
         label: menu.name,
         key: menuKey,
-        icon: renderIcon(menu.icon)
-      }
-      
+        icon: renderIcon(menu.icon),
+      };
+
       // 非外链菜单才处理子菜单
       if (!isExternal && menu.children && menu.children.length > 0) {
-        const children = convertMenus(menu.children)
+        const children = convertMenus(menu.children);
         if (children.length > 0) {
-          option.children = children
+          option.children = children;
         }
       }
-      return option
-    })
+      return option;
+    });
 }
 
 // 菜单配置 - 从后台动态获取
@@ -787,68 +902,68 @@ const menuOptions = computed<MenuOption[]>(() => {
   const homeMenu: MenuOption = {
     label: '首页',
     key: '/dashboard',
-    icon: renderIcon('HomeOutline')
-  }
-  
+    icon: renderIcon('HomeOutline'),
+  };
+
   // 从 userStore 获取动态菜单
-  const dynamicMenus = convertMenus(userStore.menus)
-  
-  return [homeMenu, ...dynamicMenus]
-})
+  const dynamicMenus = convertMenus(userStore.menus);
+
+  return [homeMenu, ...dynamicMenus];
+});
 
 // 当前激活菜单
-const activeMenu = computed(() => route.path)
+const activeMenu = computed(() => route.path);
 
 // 面包屑
 const breadcrumbs = computed(() => {
-  const items: Array<{ path: string; title: string }> = []
+  const items: Array<{ path: string; title: string }> = [];
   if (route.path === '/dashboard') {
-    items.push({ path: '/dashboard', title: '首页' })
+    items.push({ path: '/dashboard', title: '首页' });
   } else if (route.path.startsWith('/system')) {
-    items.push({ path: '/system', title: '系统管理' })
+    items.push({ path: '/system', title: '系统管理' });
     if (route.path === '/system/user') {
-      items.push({ path: '/system/user', title: '用户管理' })
+      items.push({ path: '/system/user', title: '用户管理' });
     } else if (route.path === '/system/role') {
-      items.push({ path: '/system/role', title: '角色管理' })
+      items.push({ path: '/system/role', title: '角色管理' });
     } else if (route.path === '/system/menu') {
-      items.push({ path: '/system/menu', title: '菜单管理' })
+      items.push({ path: '/system/menu', title: '菜单管理' });
     }
   }
-  return items
-})
+  return items;
+});
 
 // 用户下拉选项
 const userOptions = [
   {
     label: '个人中心',
     key: 'profile',
-    icon: () => h(NIcon, null, { default: () => h(PersonOutline) })
+    icon: () => h(NIcon, null, { default: () => h(PersonOutline) }),
   },
   {
     label: '修改密码',
     key: 'password',
-    icon: () => h(NIcon, null, { default: () => h(KeyOutline) })
+    icon: () => h(NIcon, null, { default: () => h(KeyOutline) }),
   },
   {
     type: 'divider',
-    key: 'd1'
+    key: 'd1',
   },
   {
     label: '退出登录',
     key: 'logout',
-    icon: () => h(NIcon, null, { default: () => h(LogOutOutline) })
-  }
-]
+    icon: () => h(NIcon, null, { default: () => h(LogOutOutline) }),
+  },
+];
 
 // 菜单点击
 function handleMenuClick(key: string) {
   // 判断是否是外链目录
   if (key.startsWith('external:')) {
-    const url = key.replace('external:', '')
-    window.open(url, '_blank')
-    return
+    const url = key.replace('external:', '');
+    window.open(url, '_blank');
+    return;
   }
-  router.push(key)
+  router.push(key);
 }
 
 // 用户操作
@@ -860,14 +975,14 @@ function handleUserAction(key: string) {
       positiveText: '确定',
       negativeText: '取消',
       onPositiveClick: () => {
-        userStore.logout()
-        message.success('已退出登录')
-      }
-    })
+        userStore.logout();
+        message.success('已退出登录');
+      },
+    });
   } else if (key === 'profile') {
-    router.push('/profile')
+    router.push('/profile');
   } else if (key === 'password') {
-    showPasswordModal.value = true
+    showPasswordModal.value = true;
   }
 }
 </script>
@@ -878,7 +993,7 @@ function handleUserAction(key: string) {
 }
 
 .layout-sider {
-  background: #FFFFFF;
+  background: #ffffff;
   transition: background-color 0.3s;
 
   :deep(.n-layout-sider-scroll-container) {
@@ -898,7 +1013,7 @@ body.dark-theme .layout-sider {
   align-items: center;
   padding: 0 20px;
   gap: 12px;
-  border-bottom: 1px solid #E5E7EB;
+  border-bottom: 1px solid #e5e7eb;
   transition: all 0.3s;
 
   &.logo-collapsed {
@@ -938,7 +1053,7 @@ body.dark-theme .logo {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #FFFFFF;
+  color: #ffffff;
   font-size: 18px;
   font-weight: 700;
   flex-shrink: 0;
@@ -968,7 +1083,7 @@ body.dark-theme .logo-text {
   align-items: center;
   justify-content: space-between;
   padding: 0 20px;
-  background: #FFFFFF;
+  background: #ffffff;
   border-bottom: 1px solid #e8e8e8;
   transition: background-color 0.3s;
 }
@@ -1034,7 +1149,7 @@ body.dark-theme .layout-header {
   transition: background 0.2s;
 
   &:hover {
-    background: #F3F4F6;
+    background: #f3f4f6;
   }
 }
 
@@ -1158,7 +1273,7 @@ body.dark-theme .header-icon {
   transition: background 0.2s;
 
   &:hover {
-    background: #F3F4F6;
+    background: #f3f4f6;
   }
 }
 
@@ -1170,7 +1285,7 @@ body.dark-theme .user-info {
 
 .user-name {
   font-size: 14px;
-  color: #1F2937;
+  color: #1f2937;
   font-weight: 500;
 }
 
@@ -1193,7 +1308,7 @@ body.dark-theme .user-name {
 }
 
 .layout-content {
-  background: #F3F4F6;
+  background: #f3f4f6;
   transition: background-color 0.3s;
 }
 
@@ -1313,7 +1428,7 @@ body.dark-theme .theme-title {
 
 body.dark-theme .layout-preview {
   border-color: #3f3f46;
-  
+
   .layout-option.active & {
     border-color: #60a5fa;
   }
@@ -1435,7 +1550,7 @@ body.dark-theme .layout-preview {
 
 body.dark-theme .theme-mode-preview {
   border-color: #3f3f46;
-  
+
   .theme-mode.active & {
     border-color: #60a5fa;
   }
@@ -1477,7 +1592,7 @@ body.dark-theme .theme-mode.active span {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #FFFFFF;
+    color: #ffffff;
     font-size: 18px;
     font-weight: 700;
   }
@@ -1575,5 +1690,4 @@ body.dark-theme .theme-dark {
     background: #101014;
   }
 }
-
 </style>

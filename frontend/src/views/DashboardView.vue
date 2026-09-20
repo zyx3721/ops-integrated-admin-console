@@ -2,20 +2,33 @@
   <n-layout :has-sider="!isMobile" class="page-layout">
     <n-layout-sider v-if="!isMobile" width="220" bordered class="main-sider">
       <div class="sider-title">运维控制台</div>
-      <n-menu class="main-menu" :value="activeView" :options="menuOptions" @update:value="onMenuSelect" />
+      <n-menu
+        class="main-menu"
+        :value="activeView"
+        :options="menuOptions"
+        @update:value="onMenuSelect"
+      />
     </n-layout-sider>
 
     <n-layout class="main-shell">
       <n-layout-header bordered class="topbar">
         <div class="top-main">
-          <n-button v-if="isMobile" quaternary size="small" class="mobile-menu-btn" @click="showMainMenuDrawer = true">
+          <n-button
+            v-if="isMobile"
+            quaternary
+            size="small"
+            class="mobile-menu-btn"
+            @click="showMainMenuDrawer = true"
+          >
             菜单
           </n-button>
           <div class="top-title">运维管理后台系统</div>
         </div>
         <div class="top-actions">
           <span>管理员：{{ auth.username }}</span>
-          <span class="cache-countdown">缓存倒计时：{{ formatCountdown(cacheCountdownSeconds) }}</span>
+          <span class="cache-countdown"
+            >缓存倒计时：{{ formatCountdown(cacheCountdownSeconds) }}</span
+          >
           <n-button size="small" @click="showPwd = true">修改密码</n-button>
           <n-button size="small" type="error" @click="logout">退出</n-button>
         </div>
@@ -30,7 +43,9 @@
           </div>
           <div class="view-banner-tags">
             <span class="view-tag">{{ currentViewMeta.tag }}</span>
-            <span v-if="isProjectView" class="view-tag view-tag--soft">缓存：{{ formatCountdown(cacheCountdownSeconds) }}</span>
+            <span v-if="isProjectView" class="view-tag view-tag--soft"
+              >缓存：{{ formatCountdown(cacheCountdownSeconds) }}</span
+            >
           </div>
         </div>
 
@@ -46,7 +61,11 @@
                       <n-input v-model:value="item.account" />
                     </n-form-item>
                     <n-form-item label="密码">
-                      <n-input v-model:value="item.password" type="password" show-password-on="click" />
+                      <n-input
+                        v-model:value="item.password"
+                        type="password"
+                        show-password-on="click"
+                      />
                     </n-form-item>
                     <n-button type="primary" block @click="saveCredential(item)">确认</n-button>
                   </n-form>
@@ -80,7 +99,12 @@
                     @update:value="onProjectFunctionSelect"
                   />
                 </div>
-                <n-card v-if="currentProjectForm" :title="currentProjectForm.title" size="small" :class="['project-action-card', `project-action-card--${activeView}`]">
+                <n-card
+                  v-if="currentProjectForm"
+                  :title="currentProjectForm.title"
+                  size="small"
+                  :class="['project-action-card', `project-action-card--${activeView}`]"
+                >
                   <div class="func-panel">
                     <div class="func-input">
                       <n-form label-placement="top">
@@ -113,7 +137,11 @@
                             @blur="onProjectFieldBlur"
                           >
                             <template v-if="field.randomButton" #suffix>
-                              <n-button text size="tiny" @click="fillRandomPassword(currentProjectForm, field.key)">
+                              <n-button
+                                text
+                                size="tiny"
+                                @click="fillRandomPassword(currentProjectForm, field.key)"
+                              >
                                 随机生成
                               </n-button>
                             </template>
@@ -121,8 +149,8 @@
 
                           <n-input
                             v-else-if="field.type === 'textarea'"
-                            type="textarea"
                             v-model:value="currentProjectForm.model[field.key]"
+                            type="textarea"
                             :autosize="{ minRows: 3, maxRows: 6 }"
                             :placeholder="field.placeholder"
                             @focus="onProjectFieldFocus"
@@ -144,7 +172,10 @@
                             <n-upload
                               accept=".xlsx,.xls"
                               :show-file-list="false"
-                              :custom-request="(options: any) => handleAdBatchFileUpload(options, currentProjectForm, field)"
+                              :custom-request="
+                                (options: any) =>
+                                  handleAdBatchFileUpload(options, currentProjectForm, field)
+                              "
                             >
                               <n-upload-dragger>
                                 <div class="upload-title">点击上传或拖拽 Excel 文件到此区域</div>
@@ -152,14 +183,22 @@
                               </n-upload-dragger>
                             </n-upload>
                             <div class="upload-actions">
-                              <n-button size="small" @click="downloadAdBatchTemplate">下载模板</n-button>
-                              <span v-if="currentProjectForm.model[field.key]" class="upload-file-name">
+                              <n-button size="small" @click="downloadAdBatchTemplate"
+                                >下载模板</n-button
+                              >
+                              <span
+                                v-if="currentProjectForm.model[field.key]"
+                                class="upload-file-name"
+                              >
                                 已上传：{{ currentProjectForm.model[field.key] }}
                               </span>
                             </div>
                           </div>
 
-                          <n-switch v-else-if="field.type === 'switch'" v-model:value="currentProjectForm.model[field.key]" />
+                          <n-switch
+                            v-else-if="field.type === 'switch'"
+                            v-model:value="currentProjectForm.model[field.key]"
+                          />
                         </n-form-item>
 
                         <template v-if="isPrintModifyForm(currentProjectForm)">
@@ -173,13 +212,26 @@
                             确认
                           </n-button>
                           <div v-else class="dual-action-buttons">
-                            <n-button type="primary" block :loading="currentProjectForm.loading" @click="submitAction(currentProjectForm)">
+                            <n-button
+                              type="primary"
+                              block
+                              :loading="currentProjectForm.loading"
+                              @click="submitAction(currentProjectForm)"
+                            >
                               执行
                             </n-button>
-                            <n-button block @click="backPrintModify(currentProjectForm)">返回</n-button>
+                            <n-button block @click="backPrintModify(currentProjectForm)"
+                              >返回</n-button
+                            >
                           </div>
                         </template>
-                        <n-button v-else type="primary" block :loading="currentProjectForm.loading" @click="submitAction(currentProjectForm)">
+                        <n-button
+                          v-else
+                          type="primary"
+                          block
+                          :loading="currentProjectForm.loading"
+                          @click="submitAction(currentProjectForm)"
+                        >
                           执行
                         </n-button>
                       </n-form>
@@ -196,7 +248,10 @@
                         :indicator-placement="'inside'"
                       />
                       <n-table
-                        v-if="currentProjectForm.action === 'batch_add_users' && currentProjectForm.resultItems.length > 0"
+                        v-if="
+                          currentProjectForm.action === 'batch_add_users' &&
+                          currentProjectForm.resultItems.length > 0
+                        "
                         class="batch-result-table"
                         size="small"
                         striped
@@ -217,7 +272,9 @@
                             <td class="error-reason-cell">
                               <n-tooltip trigger="hover">
                                 <template #trigger>
-                                  <span class="error-reason-ellipsis">{{ row.error_reason || '-' }}</span>
+                                  <span class="error-reason-ellipsis">{{
+                                    row.error_reason || '-'
+                                  }}</span>
                                 </template>
                                 {{ row.error_reason || '-' }}
                               </n-tooltip>
@@ -236,13 +293,22 @@
           <div v-if="isProjectView" class="session-visual session-visual--bottom">
             <div class="session-visual__summary">
               <span class="session-visual__title">{{ credentialTitle(activeView) }}会话</span>
-              <span class="session-state-badge" :class="`session-state-badge--${currentProjectSessionState.state}`">
+              <span
+                class="session-state-badge"
+                :class="`session-state-badge--${currentProjectSessionState.state}`"
+              >
                 {{ currentProjectSessionState.label }}
               </span>
-              <span class="session-visual__time">最近更新：{{ currentProjectSessionState.updatedAt || '--' }}</span>
+              <span class="session-visual__time"
+                >最近更新：{{ currentProjectSessionState.updatedAt || '--' }}</span
+              >
             </div>
             <div v-if="currentProjectSessionLogs.length" class="session-visual__logs">
-              <div v-for="item in currentProjectSessionLogs" :key="item.id" class="session-log-item">
+              <div
+                v-for="item in currentProjectSessionLogs"
+                :key="item.id"
+                class="session-log-item"
+              >
                 <span class="session-log-item__time">{{ item.time }}</span>
                 <span class="session-log-item__text">{{ item.text }}</span>
               </div>
@@ -256,26 +322,26 @@
             </div>
             <div class="logs-table-wrap">
               <n-table class="logs-table" size="small" striped style="margin-top: 12px">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>时间</th>
-                  <th>用户</th>
-                  <th>行为</th>
-                  <th>项目</th>
-                  <th>详情</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="log in logs" :key="log.id">
-                  <td>{{ log.id }}</td>
-                  <td>{{ log.created_at }}</td>
-                  <td>{{ log.username }}</td>
-                  <td>{{ log.action }}</td>
-                  <td>{{ log.project_type }}</td>
-                  <td>{{ log.detail }}</td>
-                </tr>
-              </tbody>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>时间</th>
+                    <th>用户</th>
+                    <th>行为</th>
+                    <th>项目</th>
+                    <th>详情</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="log in logs" :key="log.id">
+                    <td>{{ log.id }}</td>
+                    <td>{{ log.created_at }}</td>
+                    <td>{{ log.username }}</td>
+                    <td>{{ log.action }}</td>
+                    <td>{{ log.project_type }}</td>
+                    <td>{{ log.detail }}</td>
+                  </tr>
+                </tbody>
               </n-table>
             </div>
             <n-pagination
@@ -296,7 +362,12 @@
 
   <n-drawer v-model:show="showMainMenuDrawer" placement="left" :width="260">
     <n-drawer-content title="导航菜单" closable>
-      <n-menu class="mobile-drawer-menu" :value="activeView" :options="menuOptions" @update:value="onMobileMenuSelect" />
+      <n-menu
+        class="mobile-drawer-menu"
+        :value="activeView"
+        :options="menuOptions"
+        @update:value="onMobileMenuSelect"
+      />
     </n-drawer-content>
   </n-drawer>
 
@@ -320,8 +391,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   NLayout,
   NLayoutSider,
@@ -348,10 +419,14 @@ import {
   NDrawer,
   NDrawerContent,
   useMessage,
-} from 'naive-ui'
-import { getProjectCacheDeadlineKey, getProjectCacheReloginLockKey, useAuthStore } from '@/stores/auth'
-import { apiRequest, isAuthExpiredError } from '@/api/client'
-import { AD_ORG_UNIT_VALUES } from '@/config/ad'
+} from 'naive-ui';
+import {
+  getProjectCacheDeadlineKey,
+  getProjectCacheReloginLockKey,
+  useAuthStore,
+} from '@/stores/auth';
+import { apiRequest, isAuthExpiredError } from '@/api/client';
+import { AD_ORG_UNIT_VALUES } from '@/config/ad';
 import {
   PRINT_GENDER_OPTIONS_ADD,
   PRINT_GENDER_OPTIONS_MODIFY,
@@ -360,93 +435,93 @@ import {
   PRINT_SEARCH_KEY_OPTIONS,
   PRINT_SECTION_VALUES,
   PRINT_STATUS_OPTIONS,
-} from '@/config/print'
-import { VPN_SECTION_VALUES } from '@/config/vpn'
+} from '@/config/print';
+import { VPN_SECTION_VALUES } from '@/config/vpn';
 
-type FieldPhase = 'query' | 'edit' | 'all'
+type FieldPhase = 'query' | 'edit' | 'all';
 type Field = {
-  key: string
-  label: string
-  type: 'text' | 'password' | 'select' | 'switch' | 'textarea' | 'file'
-  options?: { label: string; value: any }[]
-  required?: boolean
-  readonly?: boolean
-  masked?: boolean
-  placeholder?: string
-  randomButton?: boolean
-  multiple?: boolean
-  phase?: FieldPhase
-}
+  key: string;
+  label: string;
+  type: 'text' | 'password' | 'select' | 'switch' | 'textarea' | 'file';
+  options?: { label: string; value: any }[];
+  required?: boolean;
+  readonly?: boolean;
+  masked?: boolean;
+  placeholder?: string;
+  randomButton?: boolean;
+  multiple?: boolean;
+  phase?: FieldPhase;
+};
 
 type ActionForm = {
-  title: string
-  action: string
-  fields: Field[]
-  model: Record<string, any>
-  defaults: Record<string, any>
-  loading: boolean
-  progress: number
-  result: string
-  resultItems: any[]
-}
+  title: string;
+  action: string;
+  fields: Field[];
+  model: Record<string, any>;
+  defaults: Record<string, any>;
+  loading: boolean;
+  progress: number;
+  result: string;
+  resultItems: any[];
+};
 
-type ProjectSessionStateKey = 'idle' | 'first_login' | 'reused' | 'countdown_relogin'
+type ProjectSessionStateKey = 'idle' | 'first_login' | 'reused' | 'countdown_relogin';
 type ProjectSessionSnapshot = {
-  state: ProjectSessionStateKey
-  label: string
-  updatedAt: string
-}
+  state: ProjectSessionStateKey;
+  label: string;
+  updatedAt: string;
+};
 type ProjectSessionLog = {
-  id: number
-  project: string
-  state: ProjectSessionStateKey
-  text: string
-  time: string
-}
+  id: number;
+  project: string;
+  state: ProjectSessionStateKey;
+  text: string;
+  time: string;
+};
 
-const router = useRouter()
-const message = useMessage()
-const auth = useAuthStore()
+const router = useRouter();
+const message = useMessage();
+const auth = useAuthStore();
 
-const loadingProject = ref(false)
-const activeView = ref('config')
-const showPwd = ref(false)
-const oldPwd = ref('')
-const newPwd = ref('')
-const showMainMenuDrawer = ref(false)
-const viewportWidth = ref(typeof window === 'undefined' ? 1280 : window.innerWidth)
-const isMobile = computed(() => viewportWidth.value <= 900)
+const loadingProject = ref(false);
+const activeView = ref('config');
+const showPwd = ref(false);
+const oldPwd = ref('');
+const newPwd = ref('');
+const showMainMenuDrawer = ref(false);
+const viewportWidth = ref(typeof window === 'undefined' ? 1280 : window.innerWidth);
+const isMobile = computed(() => viewportWidth.value <= 900);
 const credentialGridCols = computed(() => {
-  if (viewportWidth.value <= 760) return 1
-  if (viewportWidth.value <= 1260) return 2
-  return 3
-})
+  if (viewportWidth.value <= 760) return 1;
+  if (viewportWidth.value <= 1260) return 2;
+  return 3;
+});
 
-const credentials = ref<any[]>([])
-const logs = ref<any[]>([])
-const logPage = ref(1)
-const logPageSize = ref(20)
-const logTotal = ref(0)
-const logPageSizeOptions = [20, 30, 50, 100, 200]
-const cacheTTLSeconds = ref(600)
-const cacheCountdownSeconds = ref(600)
-let cacheCountdownTimer: number | null = null
-let reloginInProgress = false
-let windowCloseHandled = false
-const cacheReloginLockMs = 15 * 1000
-const projectFieldFocused = ref(false)
+const credentials = ref<any[]>([]);
+const logs = ref<any[]>([]);
+const logPage = ref(1);
+const logPageSize = ref(20);
+const logTotal = ref(0);
+const logPageSizeOptions = [20, 30, 50, 100, 200];
+const cacheTTLSeconds = ref(600);
+const cacheCountdownSeconds = ref(600);
+let cacheCountdownTimer: number | null = null;
+let reloginInProgress = false;
+let windowCloseHandled = false;
+const cacheReloginLockMs = 15 * 1000;
+const projectFieldFocused = ref(false);
 const selectedAction = reactive<Record<string, string>>({
   ad: '',
   print: '',
   vpn: '',
-})
+});
 const projectSessionStates = reactive<Record<string, ProjectSessionSnapshot>>({
   ad: { state: 'idle', label: '未登录', updatedAt: '' },
   print: { state: 'idle', label: '未登录', updatedAt: '' },
   vpn: { state: 'idle', label: '未登录', updatedAt: '' },
-})
-const projectSessionLogs = ref<ProjectSessionLog[]>([])
-let projectSessionLogSeq = 0
+});
+const projectSessionLogs = ref<ProjectSessionLog[]>([]);
+let projectSessionLogSeq = 0;
 
 const menuOptions = [
   { label: '项目凭据', key: 'config' },
@@ -454,7 +529,7 @@ const menuOptions = [
   { label: '打印管理', key: 'print' },
   { label: 'VPN管理', key: 'vpn' },
   { label: '操作日志', key: 'logs' },
-]
+];
 
 const viewMetaMap: Record<string, { kicker: string; title: string; desc: string; tag: string }> = {
   config: {
@@ -487,99 +562,101 @@ const viewMetaMap: Record<string, { kicker: string; title: string; desc: string;
     desc: '集中查看管理员行为与项目操作轨迹，支持分页检索。',
     tag: '行为审计',
   },
-}
+};
 
-const currentViewMeta = computed(() => viewMetaMap[activeView.value] || viewMetaMap.config)
+const currentViewMeta = computed(() => viewMetaMap[activeView.value] || viewMetaMap.config);
 
-const adOrgUnitOptions = AD_ORG_UNIT_VALUES.map((value) => ({ label: value, value }))
-const defaultAdOrgUnit = AD_ORG_UNIT_VALUES.includes('CLHD') ? 'CLHD' : (AD_ORG_UNIT_VALUES[0] ?? '')
-const printSectionOptions = PRINT_SECTION_VALUES.map((value) => ({ label: value, value }))
-const vpnSectionOptions = VPN_SECTION_VALUES.map((value) => ({ label: value, value }))
+const adOrgUnitOptions = AD_ORG_UNIT_VALUES.map(value => ({ label: value, value }));
+const defaultAdOrgUnit = AD_ORG_UNIT_VALUES.includes('CLHD')
+  ? 'CLHD'
+  : (AD_ORG_UNIT_VALUES[0] ?? '');
+const printSectionOptions = PRINT_SECTION_VALUES.map(value => ({ label: value, value }));
+const vpnSectionOptions = VPN_SECTION_VALUES.map(value => ({ label: value, value }));
 const credentialTypeTitleMap: Record<string, string> = {
   ad: 'AD',
   print: '打印',
   vpn: 'VPN',
   vpn_firewall: '防火墙',
-}
+};
 
 function credentialTitle(projectType: string): string {
-  const key = String(projectType || '').trim()
-  if (!key) return ''
-  return credentialTypeTitleMap[key] || key.toUpperCase()
+  const key = String(projectType || '').trim();
+  if (!key) return '';
+  return credentialTypeTitleMap[key] || key.toUpperCase();
 }
 
 function projectSessionStateLabel(state: ProjectSessionStateKey): string {
-  if (state === 'first_login') return '首次登录'
-  if (state === 'reused') return '复用会话'
-  if (state === 'countdown_relogin') return '倒计时重登'
-  return '未登录'
+  if (state === 'first_login') return '首次登录';
+  if (state === 'reused') return '复用会话';
+  if (state === 'countdown_relogin') return '倒计时重登';
+  return '未登录';
 }
 
 function normalizeProjectSessionState(raw: any): ProjectSessionStateKey {
-  const state = String(raw || '').trim()
+  const state = String(raw || '').trim();
   if (state === 'first_login' || state === 'reused' || state === 'countdown_relogin') {
-    return state
+    return state;
   }
-  return 'idle'
+  return 'idle';
 }
 
 function formatSessionEventTime(value = new Date()) {
-  return value.toLocaleTimeString('zh-CN', { hour12: false })
+  return value.toLocaleTimeString('zh-CN', { hour12: false });
 }
 
 function pushProjectSessionLog(project: string, state: ProjectSessionStateKey, text: string) {
-  const key = String(project || '').trim()
-  if (!key || !projectSessionStates[key]) return
-  const now = new Date()
+  const key = String(project || '').trim();
+  if (!key || !projectSessionStates[key]) return;
+  const now = new Date();
   projectSessionStates[key] = {
     state,
     label: projectSessionStateLabel(state),
     updatedAt: formatSessionEventTime(now),
-  }
+  };
   projectSessionLogs.value.unshift({
     id: ++projectSessionLogSeq,
     project: key,
     state,
     text,
     time: formatSessionEventTime(now),
-  })
+  });
   if (projectSessionLogs.value.length > 24) {
-    projectSessionLogs.value = projectSessionLogs.value.slice(0, 24)
+    projectSessionLogs.value = projectSessionLogs.value.slice(0, 24);
   }
 }
 
 function resetProjectSessionVisuals() {
-  projectSessionStates.ad = { state: 'idle', label: '未登录', updatedAt: '' }
-  projectSessionStates.print = { state: 'idle', label: '未登录', updatedAt: '' }
-  projectSessionStates.vpn = { state: 'idle', label: '未登录', updatedAt: '' }
-  projectSessionLogs.value = []
+  projectSessionStates.ad = { state: 'idle', label: '未登录', updatedAt: '' };
+  projectSessionStates.print = { state: 'idle', label: '未登录', updatedAt: '' };
+  projectSessionStates.vpn = { state: 'idle', label: '未登录', updatedAt: '' };
+  projectSessionLogs.value = [];
 }
 
 function secureRandomInt(max: number): number {
-  if (max <= 0) return 0
-  const arr = new Uint32Array(1)
-  crypto.getRandomValues(arr)
-  return arr[0] % max
+  if (max <= 0) return 0;
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return arr[0] % max;
 }
 
 function generateAdPassword(length = 8): string {
-  const uppers = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-  const lowers = 'abcdefghijklmnopqrstuvwxyz'
-  const digits = '0123456789'
-  const all = `${uppers}${lowers}${digits}`
+  const uppers = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const lowers = 'abcdefghijklmnopqrstuvwxyz';
+  const digits = '0123456789';
+  const all = `${uppers}${lowers}${digits}`;
   const chars = [
     uppers[secureRandomInt(uppers.length)],
     lowers[secureRandomInt(lowers.length)],
     digits[secureRandomInt(digits.length)],
-  ]
+  ];
   while (chars.length < length) {
-    chars.push(all[secureRandomInt(all.length)])
+    chars.push(all[secureRandomInt(all.length)]);
   }
   for (let i = chars.length - 1; i > 0; i -= 1) {
-    const j = secureRandomInt(i + 1)
-    ;[chars[i], chars[j]] = [chars[j], chars[i]]
+    const j = secureRandomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
   }
-  return chars.join('')
+  return chars.join('');
 }
 
 const formMap = reactive<Record<string, ActionForm[]>>({
@@ -597,10 +674,14 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         t('description', '描述'),
         sel('ou', '组织单位', adOrgUnitOptions, { required: true }),
       ],
-      { ou: defaultAdOrgUnit },
+      { ou: defaultAdOrgUnit }
     ),
-    form('批量新增用户', 'batch_add_users', [fileField('excel_file', 'Excel 文件', { required: true })]),
-    form('查询用户', 'search_user', [t('search_name', '搜索关键词', { required: true, placeholder: '可搜索姓名，工号或GID' })]),
+    form('批量新增用户', 'batch_add_users', [
+      fileField('excel_file', 'Excel 文件', { required: true }),
+    ]),
+    form('查询用户', 'search_user', [
+      t('search_name', '搜索关键词', { required: true, placeholder: '可搜索姓名，工号或GID' }),
+    ]),
     form(
       '重置密码',
       'reset_password',
@@ -609,11 +690,19 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         p('password', '新密码', { masked: false, randomButton: true }),
         sw('pwd_last_set', '用户下次登陆时须更改密码(U)'),
       ],
-      { pwd_last_set: true },
+      { pwd_last_set: true }
     ),
     form('解锁用户', 'unlock_user', [t('name', '用户名', { required: true })]),
-    form('修改描述', 'modify_description', [t('name', '用户名', { required: true }), t('description', '新描述')]),
-    form('修改姓名', 'modify_name', [t('name', '用户名', { required: true }), t('sn', '姓'), t('given_name', '名'), t('cn', '姓名', { required: true })]),
+    form('修改描述', 'modify_description', [
+      t('name', '用户名', { required: true }),
+      t('description', '新描述'),
+    ]),
+    form('修改姓名', 'modify_name', [
+      t('name', '用户名', { required: true }),
+      t('sn', '姓'),
+      t('given_name', '名'),
+      t('cn', '姓名', { required: true }),
+    ]),
     form('删除用户', 'delete_user', [t('name', '用户名', { required: true })]),
   ],
   print: [
@@ -628,7 +717,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         t('email', '邮箱', { required: true }),
         sel('section', '部门', printSectionOptions, { required: true, placeholder: '请选择部门' }),
       ],
-      { name: '', fullname: '', sex: '', email: '', section: '', password: '123' },
+      { name: '', fullname: '', sex: '', email: '', section: '', password: '123' }
     ),
     form(
       '查询用户',
@@ -637,7 +726,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         sel('search_key', '查询字段', PRINT_SEARCH_KEY_OPTIONS, { required: true }),
         t('search_content', '查询值', { required: true }),
       ],
-      { search_key: 'fullname' },
+      { search_key: 'fullname' }
     ),
     form(
       '重置密码',
@@ -647,7 +736,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         t('search_content', '查询值', { required: true }),
         p('password', '新密码', { required: true }),
       ],
-      { search_key: 'fullname', password: '123' },
+      { search_key: 'fullname', password: '123' }
     ),
     form(
       '修改用户',
@@ -660,10 +749,19 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         sel('sex', '性别', PRINT_GENDER_OPTIONS_MODIFY, { required: true, phase: 'edit' }),
         sel('status', '状态', PRINT_STATUS_OPTIONS, { required: true, phase: 'edit' }),
         t('email', '邮箱', { phase: 'edit' }),
-        sel('section', '部门', printSectionOptions, { required: true, phase: 'edit', placeholder: '请选择部门' }),
-        sel('roles', '角色', PRINT_ROLE_OPTIONS, { required: true, phase: 'edit', multiple: true, placeholder: '请选择角色' }),
+        sel('section', '部门', printSectionOptions, {
+          required: true,
+          phase: 'edit',
+          placeholder: '请选择部门',
+        }),
+        sel('roles', '角色', PRINT_ROLE_OPTIONS, {
+          required: true,
+          phase: 'edit',
+          multiple: true,
+          placeholder: '请选择角色',
+        }),
       ],
-      { search_key: 'fullname', status: 'enabled', roles: [], __mode: 'query' },
+      { search_key: 'fullname', status: 'enabled', roles: [], __mode: 'query' }
     ),
     form(
       '删除用户',
@@ -672,7 +770,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         sel('search_key', '查询字段', PRINT_SEARCH_KEY_OPTIONS, { required: true }),
         t('search_content', '查询值', { required: true }),
       ],
-      { search_key: 'fullname' },
+      { search_key: 'fullname' }
     ),
   ],
   vpn: [
@@ -684,31 +782,43 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         p('passwd', '新密码', { masked: false, randomButton: true }),
         t('description', '描述', { required: true }),
         t('mail', '邮箱', { required: true }),
-        sel('section', '所属父组', vpnSectionOptions, { required: true, placeholder: '请选择所属父组' }),
-        sel('status', '状态', [
-          { label: '启用', value: 'enabled' },
-          { label: '禁用', value: 'disabled' },
-        ], { required: true }),
+        sel('section', '所属父组', vpnSectionOptions, {
+          required: true,
+          placeholder: '请选择所属父组',
+        }),
+        sel(
+          'status',
+          '状态',
+          [
+            { label: '启用', value: 'enabled' },
+            { label: '禁用', value: 'disabled' },
+          ],
+          { required: true }
+        ),
       ],
-      { status: 'enabled', section: 'default^root' },
+      { status: 'enabled', section: 'default^root' }
     ),
     form('查询用户', 'search_user', [t('search_description', '描述', { required: true })]),
-    form(
-      '修改密码',
-      'modify_password',
-      [t('modify_password_description', '描述', { required: true }), p('passwd', '新密码', { masked: false, randomButton: true })],
-    ),
+    form('修改密码', 'modify_password', [
+      t('modify_password_description', '描述', { required: true }),
+      p('passwd', '新密码', { masked: false, randomButton: true }),
+    ]),
     form(
       '修改状态',
       'modify_status',
       [
         t('modify_status_description', '描述', { required: true }),
-        sel('status', '状态', [
-          { label: '启用', value: 'enabled' },
-          { label: '禁用', value: 'disabled' },
-        ], { required: true }),
+        sel(
+          'status',
+          '状态',
+          [
+            { label: '启用', value: 'enabled' },
+            { label: '禁用', value: 'disabled' },
+          ],
+          { required: true }
+        ),
       ],
-      { status: 'enabled' },
+      { status: 'enabled' }
     ),
     form(
       '删除用户',
@@ -717,240 +827,245 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         t('vpn_user', '用户名', { required: true, placeholder: '多用户可用 , ; / 三种符号隔开' }),
         sw('remote_firewall', '同步删除防火墙上的VPN账户'),
       ],
-      { remote_firewall: false },
+      { remote_firewall: false }
     ),
   ],
-})
-const isProjectView = computed(() => ['ad', 'print', 'vpn'].includes(activeView.value))
+});
+const isProjectView = computed(() => ['ad', 'print', 'vpn'].includes(activeView.value));
 
 const currentProjectForms = computed(() => {
-  if (!isProjectView.value) return []
-  return formMap[activeView.value] || []
-})
+  if (!isProjectView.value) return [];
+  return formMap[activeView.value] || [];
+});
 
 const currentProjectAction = computed(() => {
-  if (!isProjectView.value) return ''
-  const key = activeView.value
-  const saved = selectedAction[key]
-  if (saved && currentProjectForms.value.some((f) => f.action === saved)) {
-    return saved
+  if (!isProjectView.value) return '';
+  const key = activeView.value;
+  const saved = selectedAction[key];
+  if (saved && currentProjectForms.value.some(f => f.action === saved)) {
+    return saved;
   }
-  return currentProjectForms.value[0]?.action || ''
-})
+  return currentProjectForms.value[0]?.action || '';
+});
 
-const projectFunctionMenuOptions = computed(() => currentProjectForms.value.map((f) => ({ label: f.title, key: f.action })))
+const projectFunctionMenuOptions = computed(() =>
+  currentProjectForms.value.map(f => ({ label: f.title, key: f.action }))
+);
 const projectFunctionSelectOptions = computed(() =>
-  currentProjectForms.value.map((f) => ({
+  currentProjectForms.value.map(f => ({
     label: f.title,
     value: f.action,
-  })),
-)
+  }))
+);
 
 const currentProjectForm = computed(() => {
-  return currentProjectForms.value.find((f) => f.action === currentProjectAction.value) || currentProjectForms.value[0]
-})
+  return (
+    currentProjectForms.value.find(f => f.action === currentProjectAction.value) ||
+    currentProjectForms.value[0]
+  );
+});
 const currentProjectSessionState = computed<ProjectSessionSnapshot>(() => {
-  const key = activeView.value
-  return projectSessionStates[key] || { state: 'idle', label: '未登录', updatedAt: '' }
-})
+  const key = activeView.value;
+  return projectSessionStates[key] || { state: 'idle', label: '未登录', updatedAt: '' };
+});
 const currentProjectSessionLogs = computed(() =>
-  projectSessionLogs.value.filter((item) => item.project === activeView.value).slice(0, 6),
-)
+  projectSessionLogs.value.filter(item => item.project === activeView.value).slice(0, 6)
+);
 
-const adAddUserForm = computed(() => formMap.ad.find((x) => x.action === 'add_user'))
-const adResetPasswordForm = computed(() => formMap.ad.find((x) => x.action === 'reset_password'))
-const adModifyNameForm = computed(() => formMap.ad.find((x) => x.action === 'modify_name'))
-const vpnAddUserForm = computed(() => formMap.vpn.find((x) => x.action === 'add_user'))
-const vpnModifyPasswordForm = computed(() => formMap.vpn.find((x) => x.action === 'modify_password'))
-const printModifyUserForm = computed(() => formMap.print.find((x) => x.action === 'modify_user'))
+const adAddUserForm = computed(() => formMap.ad.find(x => x.action === 'add_user'));
+const adResetPasswordForm = computed(() => formMap.ad.find(x => x.action === 'reset_password'));
+const adModifyNameForm = computed(() => formMap.ad.find(x => x.action === 'modify_name'));
+const vpnAddUserForm = computed(() => formMap.vpn.find(x => x.action === 'add_user'));
+const vpnModifyPasswordForm = computed(() => formMap.vpn.find(x => x.action === 'modify_password'));
+const printModifyUserForm = computed(() => formMap.print.find(x => x.action === 'modify_user'));
 
 function isPrintModifyForm(form?: ActionForm): boolean {
-  return activeView.value === 'print' && !!form && form.action === 'modify_user'
+  return activeView.value === 'print' && !!form && form.action === 'modify_user';
 }
 
 function isPrintModifyEditMode(form?: ActionForm): boolean {
-  return isPrintModifyForm(form) && String(form?.model?.__mode || 'query') === 'edit'
+  return isPrintModifyForm(form) && String(form?.model?.__mode || 'query') === 'edit';
 }
 
 function visibleFields(form?: ActionForm): Field[] {
-  if (!form) return []
-  if (!isPrintModifyForm(form)) return form.fields
-  const mode: FieldPhase = isPrintModifyEditMode(form) ? 'edit' : 'query'
-  return form.fields.filter((field) => !field.phase || field.phase === 'all' || field.phase === mode)
+  if (!form) return [];
+  if (!isPrintModifyForm(form)) return form.fields;
+  const mode: FieldPhase = isPrintModifyEditMode(form) ? 'edit' : 'query';
+  return form.fields.filter(field => !field.phase || field.phase === 'all' || field.phase === mode);
 }
 
 function resetPrintModifyModel(form?: ActionForm) {
-  if (!form) return
-  form.model.__mode = 'query'
-  form.model.search_key = form.model.search_key || 'fullname'
-  form.model.search_content = ''
-  form.model.name = ''
-  form.model.fullname = ''
-  form.model.sex = ''
-  form.model.status = 'enabled'
-  form.model.email = ''
-  form.model.section = ''
-  form.model.roles = []
-  form.model.__user_id = ''
-  form.model.__ori_email = ''
+  if (!form) return;
+  form.model.__mode = 'query';
+  form.model.search_key = form.model.search_key || 'fullname';
+  form.model.search_content = '';
+  form.model.name = '';
+  form.model.fullname = '';
+  form.model.sex = '';
+  form.model.status = 'enabled';
+  form.model.email = '';
+  form.model.section = '';
+  form.model.roles = [];
+  form.model.__user_id = '';
+  form.model.__ori_email = '';
 }
 
 function resetActionFormModel(form?: ActionForm) {
-  if (!form) return
-  form.model = { ...form.defaults }
+  if (!form) return;
+  form.model = { ...form.defaults };
 }
 
 function setProjectDefaultAction(project: string) {
-  const forms = formMap[project] || []
-  if (!forms.length) return
-  selectedAction[project] = forms[0].action
+  const forms = formMap[project] || [];
+  if (!forms.length) return;
+  selectedAction[project] = forms[0].action;
 }
 
 function onProjectFunctionSelect(action: string) {
-  if (!isProjectView.value) return
-  selectedAction[activeView.value] = action
+  if (!isProjectView.value) return;
+  selectedAction[activeView.value] = action;
   if (activeView.value === 'ad' && action === 'add_user') {
-    initAdAddUserDefaults()
+    initAdAddUserDefaults();
   }
   if (activeView.value === 'ad' && action === 'reset_password') {
-    initAdResetPasswordDefaults()
+    initAdResetPasswordDefaults();
   }
   if (activeView.value === 'vpn' && action === 'add_user') {
-    initVpnAddUserDefaults()
+    initVpnAddUserDefaults();
   }
   if (activeView.value === 'vpn' && action === 'modify_password') {
-    initVpnModifyPasswordDefaults()
+    initVpnModifyPasswordDefaults();
   }
   if (activeView.value === 'print' && action === 'modify_user') {
-    resetPrintModifyModel(printModifyUserForm.value)
+    resetPrintModifyModel(printModifyUserForm.value);
   }
 }
 
 function syncAdFullName() {
-  const f = adAddUserForm.value
-  if (!f) return
-  const sn = String(f.model.sn || '').trim()
-  const givenName = String(f.model.given_name || '').trim()
-  f.model.cn = `${sn}${givenName}`
+  const f = adAddUserForm.value;
+  if (!f) return;
+  const sn = String(f.model.sn || '').trim();
+  const givenName = String(f.model.given_name || '').trim();
+  f.model.cn = `${sn}${givenName}`;
 }
 
 function initAdAddUserDefaults() {
-  const f = adAddUserForm.value
-  if (!f) return
-  f.model.password = generateAdPassword()
+  const f = adAddUserForm.value;
+  if (!f) return;
+  f.model.password = generateAdPassword();
   if (!f.model.ou) {
-    f.model.ou = defaultAdOrgUnit
+    f.model.ou = defaultAdOrgUnit;
   }
-  syncAdFullName()
+  syncAdFullName();
 }
 
 function initAdResetPasswordDefaults() {
-  const f = adResetPasswordForm.value
-  if (!f) return
-  f.model.password = generateAdPassword()
+  const f = adResetPasswordForm.value;
+  if (!f) return;
+  f.model.password = generateAdPassword();
 }
 
 function initVpnAddUserDefaults() {
-  const f = vpnAddUserForm.value
-  if (!f) return
-  f.model.passwd = generateAdPassword()
+  const f = vpnAddUserForm.value;
+  if (!f) return;
+  f.model.passwd = generateAdPassword();
 }
 
 function initVpnModifyPasswordDefaults() {
-  const f = vpnModifyPasswordForm.value
-  if (!f) return
-  f.model.passwd = generateAdPassword()
+  const f = vpnModifyPasswordForm.value;
+  if (!f) return;
+  f.model.passwd = generateAdPassword();
 }
 
 watch(
   () => [adAddUserForm.value?.model.sn, adAddUserForm.value?.model.given_name],
   () => syncAdFullName(),
-  { immediate: true },
-)
+  { immediate: true }
+);
 
 function syncAdModifyNameFullName() {
-  const f = adModifyNameForm.value
-  if (!f) return
-  const sn = String(f.model.sn || '').trim()
-  const givenName = String(f.model.given_name || '').trim()
+  const f = adModifyNameForm.value;
+  if (!f) return;
+  const sn = String(f.model.sn || '').trim();
+  const givenName = String(f.model.given_name || '').trim();
   if (sn || givenName) {
-    f.model.cn = `${sn}${givenName}`
+    f.model.cn = `${sn}${givenName}`;
   }
 }
 
 watch(
   () => [adModifyNameForm.value?.model.sn, adModifyNameForm.value?.model.given_name],
   () => syncAdModifyNameFullName(),
-  { immediate: true },
-)
+  { immediate: true }
+);
 
 function parsePrintRoleIDsFromNames(roleNames: string): string[] {
-  const ids: string[] = []
+  const ids: string[] = [];
   for (const one of String(roleNames || '').split('|')) {
-    const key = one.trim()
-    if (!key) continue
-    const id = PRINT_ROLE_NAME_TO_ID[key]
+    const key = one.trim();
+    if (!key) continue;
+    const id = PRINT_ROLE_NAME_TO_ID[key];
     if (id && !ids.includes(id)) {
-      ids.push(id)
+      ids.push(id);
     }
   }
-  return ids
+  return ids;
 }
 
 function normalizePrintRoleIDs(value: any, roleNames = ''): string[] {
-  const raw: string[] = []
+  const raw: string[] = [];
   if (Array.isArray(value)) {
     for (const one of value) {
-      const id = String(one || '').trim()
-      if (id) raw.push(id)
+      const id = String(one || '').trim();
+      if (id) raw.push(id);
     }
   } else {
-    const s = String(value || '').trim()
+    const s = String(value || '').trim();
     if (s) {
       for (const one of s.split(',')) {
-        const id = one.trim()
-        if (id) raw.push(id)
+        const id = one.trim();
+        if (id) raw.push(id);
       }
     }
   }
   if (!raw.length && roleNames) {
-    raw.push(...parsePrintRoleIDsFromNames(roleNames))
+    raw.push(...parsePrintRoleIDsFromNames(roleNames));
   }
-  return Array.from(new Set(raw))
+  return Array.from(new Set(raw));
 }
 
 function normalizePathText(value: any): string {
-  let s = String(value ?? '')
+  let s = String(value ?? '');
   while (s.includes('\\\\')) {
-    s = s.replace(/\\\\/g, '\\')
+    s = s.replace(/\\\\/g, '\\');
   }
-  return s
+  return s;
 }
 
 function normalizePrintItems(items: any[]): any[] {
-  return items.map((item) => {
-    if (!item || typeof item !== 'object') return item
+  return items.map(item => {
+    if (!item || typeof item !== 'object') return item;
     return {
       ...item,
       dept: normalizePathText((item as any).dept),
       section: normalizePathText((item as any).section),
-    }
-  })
+    };
+  });
 }
 
 function stringifyResult(data: any, normalizePath = false): string {
-  const text = JSON.stringify(data, null, 2)
-  if (!normalizePath) return text
-  return text.replace(/\\\\/g, '\\')
+  const text = JSON.stringify(data, null, 2);
+  if (!normalizePath) return text;
+  return text.replace(/\\\\/g, '\\');
 }
 
 async function confirmPrintModify(form: ActionForm) {
-  form.loading = true
+  form.loading = true;
   try {
-    const searchKey = String(form.model.search_key || 'fullname').trim() || 'fullname'
-    const searchContent = String(form.model.search_content || '').trim()
+    const searchKey = String(form.model.search_key || 'fullname').trim() || 'fullname';
+    const searchContent = String(form.model.search_content || '').trim();
     if (!searchContent) {
-      throw new Error('查询值不能为空')
+      throw new Error('查询值不能为空');
     }
     const res = await apiRequest('/api/projects/print/operate', 'POST', {
       action: 'get_user',
@@ -958,67 +1073,79 @@ async function confirmPrintModify(form: ActionForm) {
         search_key: searchKey,
         search_content: searchContent,
       },
-    })
-    pushProjectSessionLog('print', normalizeProjectSessionState(res?.session_state), `打印项目会话已${projectSessionStateLabel(normalizeProjectSessionState(res?.session_state))}，已加载用户详情`)
-    const item = res?.data?.item || {}
-    form.model.name = String(item.name || '')
-    form.model.fullname = String(item.fullname || '')
-    form.model.sex = String(item.sex || '')
-    form.model.status = String(item.status || 'enabled')
-    form.model.email = String(item.email || '')
-    form.model.section = normalizePathText(item.section || '')
-    form.model.roles = normalizePrintRoleIDs(item.role_ids, String(item.role_names || ''))
-    form.model.__user_id = String(item.id || '')
-    form.model.__ori_email = String(item.email || '')
-    form.model.__mode = 'edit'
-    form.resultItems = []
-    form.result = stringifyResult(res, true)
-    message.success('user info loaded')
+    });
+    pushProjectSessionLog(
+      'print',
+      normalizeProjectSessionState(res?.session_state),
+      `打印项目会话已${projectSessionStateLabel(normalizeProjectSessionState(res?.session_state))}，已加载用户详情`
+    );
+    const item = res?.data?.item || {};
+    form.model.name = String(item.name || '');
+    form.model.fullname = String(item.fullname || '');
+    form.model.sex = String(item.sex || '');
+    form.model.status = String(item.status || 'enabled');
+    form.model.email = String(item.email || '');
+    form.model.section = normalizePathText(item.section || '');
+    form.model.roles = normalizePrintRoleIDs(item.role_ids, String(item.role_names || ''));
+    form.model.__user_id = String(item.id || '');
+    form.model.__ori_email = String(item.email || '');
+    form.model.__mode = 'edit';
+    form.resultItems = [];
+    form.result = stringifyResult(res, true);
+    message.success('user info loaded');
   } catch (e: any) {
-    form.resultItems = []
-    form.result = '错误：' + e.message
-    handleRequestError(e)
+    form.resultItems = [];
+    form.result = '错误：' + e.message;
+    handleRequestError(e);
   } finally {
-    form.loading = false
+    form.loading = false;
   }
 }
 
 function backPrintModify(form: ActionForm) {
-  resetPrintModifyModel(form)
+  resetPrintModifyModel(form);
 }
 
-type FieldMeta = Pick<Field, 'required' | 'readonly' | 'masked' | 'placeholder' | 'randomButton' | 'multiple' | 'phase'>
+type FieldMeta = Pick<
+  Field,
+  'required' | 'readonly' | 'masked' | 'placeholder' | 'randomButton' | 'multiple' | 'phase'
+>;
 
 function t(key: string, label: string, meta: FieldMeta = {}): Field {
-  return { key, label, type: 'text', ...meta }
+  return { key, label, type: 'text', ...meta };
 }
 
 function p(key: string, label: string, meta: FieldMeta = {}): Field {
-  return { key, label, type: 'password', ...meta }
+  return { key, label, type: 'password', ...meta };
 }
 
 function ta(key: string, label: string, meta: FieldMeta = {}): Field {
-  return { key, label, type: 'textarea', ...meta }
+  return { key, label, type: 'textarea', ...meta };
 }
 
 function sw(key: string, label: string, meta: FieldMeta = {}): Field {
-  return { key, label, type: 'switch', ...meta }
+  return { key, label, type: 'switch', ...meta };
 }
 
 function sel(key: string, label: string, options: any[], meta: FieldMeta = {}): Field {
-  return { key, label, type: 'select', options, ...meta }
+  return { key, label, type: 'select', options, ...meta };
 }
 
 function fileField(key: string, label: string, meta: FieldMeta = {}): Field {
-  return { key, label, type: 'file', ...meta }
+  return { key, label, type: 'file', ...meta };
 }
 
-function form(title: string, action: string, fields: Field[], defaults: Record<string, any> = {}): ActionForm {
-  const initial: Record<string, any> = {}
+function form(
+  title: string,
+  action: string,
+  fields: Field[],
+  defaults: Record<string, any> = {}
+): ActionForm {
+  const initial: Record<string, any> = {};
   for (const field of fields) {
-    initial[field.key] = field.type === 'switch' ? false : ''
+    initial[field.key] = field.type === 'switch' ? false : '';
   }
-  const merged = { ...initial, ...defaults }
+  const merged = { ...initial, ...defaults };
   return {
     title,
     action,
@@ -1029,217 +1156,215 @@ function form(title: string, action: string, fields: Field[], defaults: Record<s
     progress: 0,
     result: '',
     resultItems: [],
-  }
+  };
 }
 
 function fillRandomPassword(form: ActionForm, key: string) {
-  form.model[key] = generateAdPassword()
+  form.model[key] = generateAdPassword();
 }
 
 function handleRequestError(err: any, fallback = '请求失败') {
   if (isAuthExpiredError(err)) {
-    return
+    return;
   }
-  const msg = String(err?.message || '').trim()
-  message.error(msg || fallback)
+  const msg = String(err?.message || '').trim();
+  message.error(msg || fallback);
 }
 
 async function downloadAdBatchTemplate() {
   try {
-    const headers: Record<string, string> = {}
+    const headers: Record<string, string> = {};
     if (auth.token) {
-      headers.Authorization = `Bearer ${auth.token}`
+      headers.Authorization = `Bearer ${auth.token}`;
     }
     const res = await fetch(`${auth.apiBase}/api/projects/ad/batch-template`, {
       method: 'GET',
       headers,
-    })
+    });
     if (res.status === 401) {
-      auth.clearSession()
-      await router.replace('/login')
-      return
+      auth.clearSession();
+      await router.replace('/login');
+      return;
     }
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}))
-      throw new Error(data.error || '下载模板失败')
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || '下载模板失败');
     }
-    const blob = await res.blob()
-    let filename = '创建AD用户模板.xlsx'
-    const disposition = res.headers.get('content-disposition') || ''
-    const m = disposition.match(/filename\*=UTF-8''([^;]+)/i)
+    const blob = await res.blob();
+    let filename = '创建AD用户模板.xlsx';
+    const disposition = res.headers.get('content-disposition') || '';
+    const m = disposition.match(/filename\*=UTF-8''([^;]+)/i);
     if (m && m[1]) {
-      filename = decodeURIComponent(m[1])
+      filename = decodeURIComponent(m[1]);
     }
-    const link = document.createElement('a')
-    const url = URL.createObjectURL(blob)
-    link.href = url
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   } catch (e: any) {
-    handleRequestError(e, '下载模板失败')
+    handleRequestError(e, '下载模板失败');
   }
 }
 
 async function handleAdBatchFileUpload(options: any, form: ActionForm, field: Field) {
   try {
     const rawFile: File | undefined =
-      options?.file?.file ||
-      options?.file?.blobFile ||
-      options?.file
+      options?.file?.file || options?.file?.blobFile || options?.file;
     if (!rawFile) {
-      throw new Error('未获取到上传文件')
+      throw new Error('未获取到上传文件');
     }
-    const formData = new FormData()
-    formData.append('file', rawFile)
-    formData.append('old_file', String(form.model[field.key] || ''))
+    const formData = new FormData();
+    formData.append('file', rawFile);
+    formData.append('old_file', String(form.model[field.key] || ''));
 
-    const headers: Record<string, string> = {}
+    const headers: Record<string, string> = {};
     if (auth.token) {
-      headers.Authorization = `Bearer ${auth.token}`
+      headers.Authorization = `Bearer ${auth.token}`;
     }
     const res = await fetch(`${auth.apiBase}/api/projects/ad/batch-upload`, {
       method: 'POST',
       headers,
       body: formData,
-    })
+    });
     if (res.status === 401) {
-      auth.clearSession()
-      await router.replace('/login')
-      return
+      auth.clearSession();
+      await router.replace('/login');
+      return;
     }
-    const data = await res.json().catch(() => ({}))
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.error || '上传失败')
+      throw new Error(data.error || '上传失败');
     }
-    form.model[field.key] = String(data.name || '')
-    form.resultItems = []
-    form.result = ''
-    options?.onFinish?.()
-    message.success(`上传成功：${form.model[field.key]}`)
+    form.model[field.key] = String(data.name || '');
+    form.resultItems = [];
+    form.result = '';
+    options?.onFinish?.();
+    message.success(`上传成功：${form.model[field.key]}`);
   } catch (e: any) {
-    options?.onError?.()
-    handleRequestError(e, '上传失败')
+    options?.onError?.();
+    handleRequestError(e, '上传失败');
   }
 }
 
 function formatCountdown(value: number): string {
-  const safe = Math.max(0, Math.floor(value))
-  const mm = String(Math.floor(safe / 60)).padStart(2, '0')
-  const ss = String(safe % 60).padStart(2, '0')
-  return `${mm}:${ss}`
+  const safe = Math.max(0, Math.floor(value));
+  const mm = String(Math.floor(safe / 60)).padStart(2, '0');
+  const ss = String(safe % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
 }
 
 function onProjectFieldFocus() {
-  projectFieldFocused.value = true
+  projectFieldFocused.value = true;
 }
 
 function onProjectFieldBlur() {
   window.setTimeout(() => {
-    projectFieldFocused.value = false
-  }, 0)
+    projectFieldFocused.value = false;
+  }, 0);
 }
 
 function isAnyProjectActionRunning(): boolean {
-  return ['ad', 'print', 'vpn'].some((projectKey) => {
-    const forms = formMap[projectKey] || []
-    return forms.some((form) => form.loading)
-  })
+  return ['ad', 'print', 'vpn'].some(projectKey => {
+    const forms = formMap[projectKey] || [];
+    return forms.some(form => form.loading);
+  });
 }
 
 function cacheDeadlineStorageKey() {
-  return getProjectCacheDeadlineKey(auth.token)
+  return getProjectCacheDeadlineKey(auth.token);
 }
 
 function cacheReloginLockStorageKey() {
-  return getProjectCacheReloginLockKey(auth.token)
+  return getProjectCacheReloginLockKey(auth.token);
 }
 
 function readSharedCacheDeadline(): number {
-  const key = cacheDeadlineStorageKey()
-  if (!key) return 0
-  const raw = Number(localStorage.getItem(key) || 0)
+  const key = cacheDeadlineStorageKey();
+  if (!key) return 0;
+  const raw = Number(localStorage.getItem(key) || 0);
   if (!Number.isFinite(raw) || raw <= 0) {
-    return 0
+    return 0;
   }
-  return raw
+  return raw;
 }
 
 function syncCacheCountdownFromDeadline() {
-  const deadline = readSharedCacheDeadline()
+  const deadline = readSharedCacheDeadline();
   if (deadline <= 0) {
-    cacheCountdownSeconds.value = cacheTTLSeconds.value
-    return
+    cacheCountdownSeconds.value = cacheTTLSeconds.value;
+    return;
   }
-  cacheCountdownSeconds.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+  cacheCountdownSeconds.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 }
 
 function setSharedCacheDeadline(deadlineMs: number) {
-  const key = cacheDeadlineStorageKey()
-  if (!key) return
-  localStorage.setItem(key, String(deadlineMs))
-  syncCacheCountdownFromDeadline()
+  const key = cacheDeadlineStorageKey();
+  if (!key) return;
+  localStorage.setItem(key, String(deadlineMs));
+  syncCacheCountdownFromDeadline();
 }
 
 function ensureSharedCacheDeadline() {
-  if (!auth.token) return
-  const deadline = readSharedCacheDeadline()
+  if (!auth.token) return;
+  const deadline = readSharedCacheDeadline();
   if (deadline > 0) {
-    syncCacheCountdownFromDeadline()
-    return
+    syncCacheCountdownFromDeadline();
+    return;
   }
-  setSharedCacheDeadline(Date.now() + cacheTTLSeconds.value * 1000)
+  setSharedCacheDeadline(Date.now() + cacheTTLSeconds.value * 1000);
 }
 
 function resetCacheCountdown() {
   if (!auth.token) {
-    cacheCountdownSeconds.value = cacheTTLSeconds.value
-    return
+    cacheCountdownSeconds.value = cacheTTLSeconds.value;
+    return;
   }
-  setSharedCacheDeadline(Date.now() + cacheTTLSeconds.value * 1000)
+  setSharedCacheDeadline(Date.now() + cacheTTLSeconds.value * 1000);
 }
 
 function acquireCacheReloginLock(): boolean {
-  const key = cacheReloginLockStorageKey()
-  if (!key) return false
-  const now = Date.now()
-  const current = Number(localStorage.getItem(key) || 0)
+  const key = cacheReloginLockStorageKey();
+  if (!key) return false;
+  const now = Date.now();
+  const current = Number(localStorage.getItem(key) || 0);
   if (Number.isFinite(current) && current > now) {
-    return false
+    return false;
   }
-  const next = now + cacheReloginLockMs
-  localStorage.setItem(key, String(next))
-  return Number(localStorage.getItem(key) || 0) === next
+  const next = now + cacheReloginLockMs;
+  localStorage.setItem(key, String(next));
+  return Number(localStorage.getItem(key) || 0) === next;
 }
 
 function releaseCacheReloginLock() {
-  const key = cacheReloginLockStorageKey()
-  if (!key) return
-  localStorage.removeItem(key)
+  const key = cacheReloginLockStorageKey();
+  if (!key) return;
+  localStorage.removeItem(key);
 }
 
 function handleStorageSync(event: StorageEvent) {
-  if (!auth.token) return
-  const deadlineKey = cacheDeadlineStorageKey()
-  const reloginLockKey = cacheReloginLockStorageKey()
+  if (!auth.token) return;
+  const deadlineKey = cacheDeadlineStorageKey();
+  const reloginLockKey = cacheReloginLockStorageKey();
   if (event.key === deadlineKey || event.key === reloginLockKey) {
-    syncCacheCountdownFromDeadline()
+    syncCacheCountdownFromDeadline();
   }
 }
 
 async function loadAuthMeta() {
   try {
-    const data = await apiRequest('/api/auth/me')
-    const ttl = Number(data?.project_cache_ttl_seconds || 0)
+    const data = await apiRequest('/api/auth/me');
+    const ttl = Number(data?.project_cache_ttl_seconds || 0);
     if (Number.isFinite(ttl) && ttl > 0) {
-      cacheTTLSeconds.value = ttl
-      ensureSharedCacheDeadline()
+      cacheTTLSeconds.value = ttl;
+      ensureSharedCacheDeadline();
     }
-    const idleTTL = Number(data?.session_idle_ttl_seconds || 0)
+    const idleTTL = Number(data?.session_idle_ttl_seconds || 0);
     if (Number.isFinite(idleTTL) && idleTTL > 0) {
-      auth.setIdleTTL(idleTTL)
+      auth.setIdleTTL(idleTTL);
     }
   } catch (e) {
     // keep default TTL
@@ -1247,53 +1372,53 @@ async function loadAuthMeta() {
 }
 
 async function reloginProjectsSilently() {
-  if (reloginInProgress) return
+  if (reloginInProgress) return;
   if (!acquireCacheReloginLock()) {
-    syncCacheCountdownFromDeadline()
-    return
+    syncCacheCountdownFromDeadline();
+    return;
   }
-  reloginInProgress = true
+  reloginInProgress = true;
   try {
-    const data = await apiRequest('/api/projects/relogin', 'POST', {})
-    auth.clearLoadedProjects()
-    const items = Array.isArray(data?.items) ? data.items : []
+    const data = await apiRequest('/api/projects/relogin', 'POST', {});
+    auth.clearLoadedProjects();
+    const items = Array.isArray(data?.items) ? data.items : [];
     for (const item of items) {
-      const key = String(item?.project_type || '').trim()
-      if (!key) continue
+      const key = String(item?.project_type || '').trim();
+      if (!key) continue;
       if (item?.ok) {
-        auth.markProjectLoaded(key)
-        const state = normalizeProjectSessionState(item?.session_state) || 'countdown_relogin'
-        pushProjectSessionLog(key, state, `${credentialTitle(key)}项目会话已完成倒计时重登`)
+        auth.markProjectLoaded(key);
+        const state = normalizeProjectSessionState(item?.session_state) || 'countdown_relogin';
+        pushProjectSessionLog(key, state, `${credentialTitle(key)}项目会话已完成倒计时重登`);
       }
     }
   } catch (e) {
     // silent refresh
   } finally {
-    reloginInProgress = false
-    resetCacheCountdown()
-    releaseCacheReloginLock()
+    reloginInProgress = false;
+    resetCacheCountdown();
+    releaseCacheReloginLock();
   }
 }
 
 function startCacheCountdownTimer() {
   if (cacheCountdownTimer !== null) {
-    window.clearInterval(cacheCountdownTimer)
+    window.clearInterval(cacheCountdownTimer);
   }
   cacheCountdownTimer = window.setInterval(async () => {
-    if (!auth.token) return
-    syncCacheCountdownFromDeadline()
-    if (projectFieldFocused.value) return
-    if (loadingProject.value || isAnyProjectActionRunning()) return
+    if (!auth.token) return;
+    syncCacheCountdownFromDeadline();
+    if (projectFieldFocused.value) return;
+    if (loadingProject.value || isAnyProjectActionRunning()) return;
     if (cacheCountdownSeconds.value > 0) {
-      return
+      return;
     }
-    await reloginProjectsSilently()
-  }, 1000)
+    await reloginProjectsSilently();
+  }, 1000);
 }
 
 async function loadCredentials() {
-  const data = await apiRequest('/api/projects/credentials')
-  credentials.value = data.items || []
+  const data = await apiRequest('/api/projects/credentials');
+  credentials.value = data.items || [];
 }
 
 async function saveCredential(item: any) {
@@ -1301,362 +1426,378 @@ async function saveCredential(item: any) {
     await apiRequest(`/api/projects/credentials/${item.project_type}`, 'PUT', {
       account: item.account,
       password: item.password,
-    })
-    auth.resetProjectLoaded(item.project_type)
-    pushProjectSessionLog(item.project_type, 'idle', `${credentialTitle(item.project_type)}凭据已更新，项目会话已清理`)
-    message.success(`${credentialTitle(item.project_type)}凭据保存成功`)
+    });
+    auth.resetProjectLoaded(item.project_type);
+    pushProjectSessionLog(
+      item.project_type,
+      'idle',
+      `${credentialTitle(item.project_type)}凭据已更新，项目会话已清理`
+    );
+    message.success(`${credentialTitle(item.project_type)}凭据保存成功`);
   } catch (e: any) {
-    handleRequestError(e)
+    handleRequestError(e);
   }
 }
 
 async function ensureLoaded(project: string) {
-  if (auth.loadedProjects[project]) return
-  loadingProject.value = true
+  if (auth.loadedProjects[project]) return;
+  loadingProject.value = true;
   try {
-    const res = await apiRequest(`/api/projects/${project}/load`, 'POST', {})
-    auth.markProjectLoaded(project)
-    const state = normalizeProjectSessionState(res?.session_state)
+    const res = await apiRequest(`/api/projects/${project}/load`, 'POST', {});
+    auth.markProjectLoaded(project);
+    const state = normalizeProjectSessionState(res?.session_state);
     pushProjectSessionLog(
       project,
       state,
       state === 'first_login'
         ? `${credentialTitle(project)}项目首次登录完成`
-        : `${credentialTitle(project)}项目复用已有会话`,
-    )
+        : `${credentialTitle(project)}项目复用已有会话`
+    );
   } finally {
-    loadingProject.value = false
+    loadingProject.value = false;
   }
 }
 
 function isEmptyRequiredValue(value: any): boolean {
-  if (value === null || value === undefined) return true
-  if (Array.isArray(value)) return value.length === 0
-  if (typeof value === 'string') return value.trim() === ''
-  return false
+  if (value === null || value === undefined) return true;
+  if (Array.isArray(value)) return value.length === 0;
+  if (typeof value === 'string') return value.trim() === '';
+  return false;
 }
 
 type AsyncOperateJobResp = {
-  job_id: string
-  status: string
-  ok: boolean
-  done: boolean
-  message: string
-  error: string
-  progress: number
-  processed: number
-  total: number
-  log_lines: string[]
-  result_text: string
-  result_items: any[]
-}
+  job_id: string;
+  status: string;
+  ok: boolean;
+  done: boolean;
+  message: string;
+  error: string;
+  progress: number;
+  processed: number;
+  total: number;
+  log_lines: string[];
+  result_text: string;
+  result_items: any[];
+};
 
 function sleep(ms: number) {
-  return new Promise((resolve) => window.setTimeout(resolve, ms))
+  return new Promise(resolve => window.setTimeout(resolve, ms));
 }
 
 function updateFormProgressState(f: ActionForm, job: AsyncOperateJobResp) {
-  const progress = Number(job?.progress || 0)
-  f.progress = Number.isFinite(progress) ? Math.max(0, Math.min(100, Math.floor(progress))) : 0
+  const progress = Number(job?.progress || 0);
+  f.progress = Number.isFinite(progress) ? Math.max(0, Math.min(100, Math.floor(progress))) : 0;
 
-  const logLines = Array.isArray(job?.log_lines) ? job.log_lines.filter((x) => String(x || '').trim() !== '') : []
+  const logLines = Array.isArray(job?.log_lines)
+    ? job.log_lines.filter(x => String(x || '').trim() !== '')
+    : [];
   if (logLines.length > 0) {
-    f.result = logLines.join('\n')
+    f.result = logLines.join('\n');
   }
   if (Array.isArray(job?.result_items)) {
-    f.resultItems = job.result_items
+    f.resultItems = job.result_items;
   }
   if (String(job?.result_text || '').trim()) {
-    f.result = String(job.result_text).trim()
+    f.result = String(job.result_text).trim();
   }
 }
 
-async function runAsyncProjectAction(f: ActionForm, projectType: string, action: string, params: Record<string, any>) {
+async function runAsyncProjectAction(
+  f: ActionForm,
+  projectType: string,
+  action: string,
+  params: Record<string, any>
+) {
   const start = await apiRequest('/api/projects/operate-async', 'POST', {
     project_type: projectType,
     action,
     params,
-  })
-  const state = normalizeProjectSessionState(start?.session_state)
+  });
+  const state = normalizeProjectSessionState(start?.session_state);
   pushProjectSessionLog(
     projectType,
     state,
     state === 'first_login'
       ? `${credentialTitle(projectType)}项目首次登录后开始执行操作`
-      : `${credentialTitle(projectType)}项目复用会话执行操作`,
-  )
-  const jobID = String(start?.job_id || '').trim()
+      : `${credentialTitle(projectType)}项目复用会话执行操作`
+  );
+  const jobID = String(start?.job_id || '').trim();
   if (!jobID) {
-    throw new Error('创建异步任务失败')
+    throw new Error('创建异步任务失败');
   }
 
-  const timeoutAt = Date.now() + 30 * 60 * 1000
+  const timeoutAt = Date.now() + 30 * 60 * 1000;
   while (true) {
-    const job = (await apiRequest(`/api/projects/operate-async/${encodeURIComponent(jobID)}`)) as AsyncOperateJobResp
-    updateFormProgressState(f, job)
+    const job = (await apiRequest(
+      `/api/projects/operate-async/${encodeURIComponent(jobID)}`
+    )) as AsyncOperateJobResp;
+    updateFormProgressState(f, job);
     if (job?.done) {
-      return job
+      return job;
     }
     if (Date.now() >= timeoutAt) {
-      throw new Error('任务执行超时，请稍后重试')
+      throw new Error('任务执行超时，请稍后重试');
     }
-    await sleep(500)
+    await sleep(500);
   }
 }
 
 async function submitAction(f: ActionForm) {
-  f.loading = true
-  f.progress = 1
-  f.resultItems = []
-  f.result = '任务已提交，正在执行...'
+  f.loading = true;
+  f.progress = 1;
+  f.resultItems = [];
+  f.result = '任务已提交，正在执行...';
   try {
-    const fields = visibleFields(f)
+    const fields = visibleFields(f);
     const missing = fields
-      .filter((field) => field.required && isEmptyRequiredValue(f.model[field.key]))
-      .map((field) => field.label)
+      .filter(field => field.required && isEmptyRequiredValue(f.model[field.key]))
+      .map(field => field.label);
     if (missing.length) {
-      throw new Error('必填项不能为空：' + missing.join('、'))
+      throw new Error('必填项不能为空：' + missing.join('、'));
     }
 
-    const params = { ...f.model }
-    delete params.__mode
-    delete params.__user_id
-    delete params.__ori_email
+    const params = { ...f.model };
+    delete params.__mode;
+    delete params.__user_id;
+    delete params.__ori_email;
 
     if (f.action === 'batch_add_users') {
-      params.excel_file = String(params.excel_file || '').trim()
+      params.excel_file = String(params.excel_file || '').trim();
     }
     if (f.action === 'delete_users') {
       params.vpn_users = String(params.vpn_user || '')
         .split(/[,/;]+/)
         .map((x: string) => x.trim())
-        .filter(Boolean)
-      delete params.vpn_user
+        .filter(Boolean);
+      delete params.vpn_user;
     }
 
-    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
-    const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
     if (activeView.value === 'ad' && f.action === 'add_user') {
-      params.password = String(params.password || '').trim()
-      const email = String(params.email || '').trim()
+      params.password = String(params.password || '').trim();
+      const email = String(params.email || '').trim();
       if (!strongPasswordRegex.test(params.password)) {
-        throw new Error('密码需至少8位，且包含大小写字母和数字')
+        throw new Error('密码需至少8位，且包含大小写字母和数字');
       }
       if (!emailRegex.test(email)) {
-        throw new Error('邮箱格式不正确')
+        throw new Error('邮箱格式不正确');
       }
     }
     if (activeView.value === 'ad' && f.action === 'reset_password') {
-      params.password = String(params.password || '').trim()
+      params.password = String(params.password || '').trim();
       if (params.password && !strongPasswordRegex.test(params.password)) {
-        throw new Error('密码需至少8位，且包含大小写字母和数字')
+        throw new Error('密码需至少8位，且包含大小写字母和数字');
       }
     }
 
     if (activeView.value === 'print' && f.action === 'add_user') {
-      params.name = String(params.name || '').trim()
-      params.fullname = String(params.fullname || '').trim()
-      params.sex = String(params.sex || '').trim()
-      params.password = String(params.password || '').trim()
-      params.email = String(params.email || '').trim()
-      params.section = String(params.section || '').trim()
+      params.name = String(params.name || '').trim();
+      params.fullname = String(params.fullname || '').trim();
+      params.sex = String(params.sex || '').trim();
+      params.password = String(params.password || '').trim();
+      params.email = String(params.email || '').trim();
+      params.section = String(params.section || '').trim();
       if (!emailRegex.test(params.email)) {
-        throw new Error('邮箱格式不正确')
+        throw new Error('邮箱格式不正确');
       }
     }
 
-    if (activeView.value === 'print' && (f.action === 'search_user' || f.action === 'reset_password' || f.action === 'delete_user')) {
-      params.search_content = String(params.search_content || '').trim()
+    if (
+      activeView.value === 'print' &&
+      (f.action === 'search_user' || f.action === 'reset_password' || f.action === 'delete_user')
+    ) {
+      params.search_content = String(params.search_content || '').trim();
       if (!params.search_content) {
-        throw new Error('查询值不能为空')
+        throw new Error('查询值不能为空');
       }
     }
 
     if (activeView.value === 'print' && f.action === 'modify_user') {
       if (!isPrintModifyEditMode(f)) {
-        throw new Error('请先点击确认查询')
+        throw new Error('请先点击确认查询');
       }
-      params.name = String(params.name || '').trim()
-      params.fullname = String(params.fullname || '').trim()
-      params.sex = String(params.sex || '').trim()
-      params.status = String(params.status || '').trim()
-      params.email = String(params.email || '').trim()
-      params.section = String(params.section || '').trim()
-      params.user_id = String(f.model.__user_id || '').trim()
-      params.ori_email = String(f.model.__ori_email || '').trim()
-      const roleIDs = normalizePrintRoleIDs(params.roles)
+      params.name = String(params.name || '').trim();
+      params.fullname = String(params.fullname || '').trim();
+      params.sex = String(params.sex || '').trim();
+      params.status = String(params.status || '').trim();
+      params.email = String(params.email || '').trim();
+      params.section = String(params.section || '').trim();
+      params.user_id = String(f.model.__user_id || '').trim();
+      params.ori_email = String(f.model.__ori_email || '').trim();
+      const roleIDs = normalizePrintRoleIDs(params.roles);
       if (!roleIDs.length) {
-        throw new Error('角色不能为空')
+        throw new Error('角色不能为空');
       }
-      params.roles = roleIDs.join(',')
+      params.roles = roleIDs.join(',');
       if (params.email && !emailRegex.test(params.email)) {
-        throw new Error('邮箱格式不正确')
+        throw new Error('邮箱格式不正确');
       }
     }
     if (activeView.value === 'vpn' && f.action === 'add_user') {
-      params.vpn_user = String(params.vpn_user || '').trim()
-      params.passwd = String(params.passwd || '').trim()
-      params.description = String(params.description || '').trim()
-      params.mail = String(params.mail || '').trim()
-      params.section = String(params.section || '').trim()
-      params.status = String(params.status || '').trim()
+      params.vpn_user = String(params.vpn_user || '').trim();
+      params.passwd = String(params.passwd || '').trim();
+      params.description = String(params.description || '').trim();
+      params.mail = String(params.mail || '').trim();
+      params.section = String(params.section || '').trim();
+      params.status = String(params.status || '').trim();
       if (params.passwd && !strongPasswordRegex.test(params.passwd)) {
-        throw new Error('密码需至少8位，且包含大小写字母和数字')
+        throw new Error('密码需至少8位，且包含大小写字母和数字');
       }
       if (!emailRegex.test(params.mail)) {
-        throw new Error('邮箱格式不正确')
+        throw new Error('邮箱格式不正确');
       }
     }
     if (activeView.value === 'vpn' && f.action === 'search_user') {
-      params.description = String(params.search_description || '').trim()
+      params.description = String(params.search_description || '').trim();
       if (!params.description) {
-        throw new Error('描述不能为空')
+        throw new Error('描述不能为空');
       }
-      delete params.search_description
+      delete params.search_description;
     }
     if (activeView.value === 'vpn' && f.action === 'modify_password') {
-      params.description = String(params.modify_password_description || '').trim()
-      params.passwd = String(params.passwd || '').trim()
+      params.description = String(params.modify_password_description || '').trim();
+      params.passwd = String(params.passwd || '').trim();
       if (!params.description) {
-        throw new Error('描述不能为空')
+        throw new Error('描述不能为空');
       }
       if (params.passwd && !strongPasswordRegex.test(params.passwd)) {
-        throw new Error('密码需至少8位，且包含大小写字母和数字')
+        throw new Error('密码需至少8位，且包含大小写字母和数字');
       }
-      delete params.modify_password_description
+      delete params.modify_password_description;
     }
     if (activeView.value === 'vpn' && f.action === 'modify_status') {
-      params.description = String(params.modify_status_description || '').trim()
-      params.status = String(params.status || '').trim()
+      params.description = String(params.modify_status_description || '').trim();
+      params.status = String(params.status || '').trim();
       if (!params.description) {
-        throw new Error('描述不能为空')
+        throw new Error('描述不能为空');
       }
-      delete params.modify_status_description
+      delete params.modify_status_description;
     }
     if (activeView.value === 'vpn' && f.action === 'delete_users') {
       if (!Array.isArray(params.vpn_users) || params.vpn_users.length === 0) {
-        throw new Error('用户名不能为空')
+        throw new Error('用户名不能为空');
       }
     }
 
-    const job = await runAsyncProjectAction(f, activeView.value, f.action, params)
-    let resultItems = Array.isArray(job?.result_items) ? job.result_items : []
+    const job = await runAsyncProjectAction(f, activeView.value, f.action, params);
+    let resultItems = Array.isArray(job?.result_items) ? job.result_items : [];
     if (activeView.value === 'print') {
-      resultItems = normalizePrintItems(resultItems)
+      resultItems = normalizePrintItems(resultItems);
     }
-    f.resultItems = resultItems
-    const resultText = String(job?.result_text || '').trim()
+    f.resultItems = resultItems;
+    const resultText = String(job?.result_text || '').trim();
     if (resultText) {
-      f.result = resultText
+      f.result = resultText;
     }
     if (!job?.ok) {
-      throw new Error(String(job?.error || job?.message || '执行失败'))
+      throw new Error(String(job?.error || job?.message || '执行失败'));
     }
 
-    f.progress = 100
+    f.progress = 100;
     if (activeView.value === 'print' && f.action === 'add_user') {
-      resetActionFormModel(f)
+      resetActionFormModel(f);
     }
     if (activeView.value === 'ad' && f.action === 'add_user') {
-      resetActionFormModel(f)
-      initAdAddUserDefaults()
+      resetActionFormModel(f);
+      initAdAddUserDefaults();
     }
     if (activeView.value === 'vpn') {
-      resetActionFormModel(f)
+      resetActionFormModel(f);
       if (f.action === 'add_user') {
-        initVpnAddUserDefaults()
+        initVpnAddUserDefaults();
       }
       if (f.action === 'modify_password') {
-        initVpnModifyPasswordDefaults()
+        initVpnModifyPasswordDefaults();
       }
     }
     if (activeView.value === 'print' && f.action === 'modify_user') {
-      backPrintModify(f)
+      backPrintModify(f);
     }
     // AD 管理：除已单独处理的功能外，执行成功后恢复初始值
     if (activeView.value === 'ad' && f.action !== 'add_user') {
-      resetActionFormModel(f)
+      resetActionFormModel(f);
       if (f.action === 'reset_password') {
-        initAdResetPasswordDefaults()
+        initAdResetPasswordDefaults();
       }
     }
     // 打印管理：除已单独处理的功能外，执行成功后恢复初始值
     if (activeView.value === 'print' && f.action !== 'add_user' && f.action !== 'modify_user') {
-      resetActionFormModel(f)
+      resetActionFormModel(f);
     }
-    message.success(job?.message || 'success')
+    message.success(job?.message || 'success');
   } catch (e: any) {
-    const errMsg = String(e?.message || '执行失败')
+    const errMsg = String(e?.message || '执行失败');
     if (!String(f.result || '').trim()) {
-      f.result = '错误：' + errMsg
+      f.result = '错误：' + errMsg;
     } else if (!String(f.result).includes(errMsg)) {
-      f.result = `${f.result}\n错误：${errMsg}`
+      f.result = `${f.result}\n错误：${errMsg}`;
     }
-    handleRequestError(e)
+    handleRequestError(e);
   } finally {
-    f.loading = false
+    f.loading = false;
   }
 }
 
 async function loadLogs(page = logPage.value, pageSize = logPageSize.value) {
-  const data = await apiRequest(`/api/logs?page=${page}&page_size=${pageSize}`)
-  logs.value = data.items || []
-  logTotal.value = Number(data.total || 0)
-  logPage.value = Number(data.page || page || 1)
-  logPageSize.value = Number(data.page_size || pageSize || 20)
+  const data = await apiRequest(`/api/logs?page=${page}&page_size=${pageSize}`);
+  logs.value = data.items || [];
+  logTotal.value = Number(data.total || 0);
+  logPage.value = Number(data.page || page || 1);
+  logPageSize.value = Number(data.page_size || pageSize || 20);
 }
 
 async function handleLogPageChange(page: number) {
-  logPage.value = page
-  await loadLogs(page, logPageSize.value)
+  logPage.value = page;
+  await loadLogs(page, logPageSize.value);
 }
 
 async function handleLogPageSizeChange(size: number) {
-  logPageSize.value = size
-  logPage.value = 1
-  await loadLogs(1, size)
+  logPageSize.value = size;
+  logPage.value = 1;
+  await loadLogs(1, size);
 }
 
 function syncViewportState() {
-  viewportWidth.value = window.innerWidth
+  viewportWidth.value = window.innerWidth;
   if (!isMobile.value) {
-    showMainMenuDrawer.value = false
+    showMainMenuDrawer.value = false;
   }
 }
 
 function onMobileMenuSelect(key: string) {
-  showMainMenuDrawer.value = false
-  void onMenuSelect(key)
+  showMainMenuDrawer.value = false;
+  void onMenuSelect(key);
 }
 async function onMenuSelect(key: string) {
   if (key === 'ad' || key === 'print' || key === 'vpn') {
     try {
-      await ensureLoaded(key)
+      await ensureLoaded(key);
     } catch (e: any) {
-      handleRequestError(e)
-      return
+      handleRequestError(e);
+      return;
     }
   }
 
-  activeView.value = key
+  activeView.value = key;
 
   if (key === 'ad' || key === 'print' || key === 'vpn') {
-    setProjectDefaultAction(key)
+    setProjectDefaultAction(key);
   }
   if (key === 'ad') {
-    initAdAddUserDefaults()
-    initAdResetPasswordDefaults()
+    initAdAddUserDefaults();
+    initAdResetPasswordDefaults();
   }
   if (key === 'vpn') {
-    initVpnAddUserDefaults()
-    initVpnModifyPasswordDefaults()
+    initVpnAddUserDefaults();
+    initVpnModifyPasswordDefaults();
   }
   if (key === 'print') {
-    resetPrintModifyModel(printModifyUserForm.value)
+    resetPrintModifyModel(printModifyUserForm.value);
   }
-  if (key === 'config') await loadCredentials()
-  if (key === 'logs') await loadLogs(logPage.value, logPageSize.value)
+  if (key === 'config') await loadCredentials();
+  if (key === 'logs') await loadLogs(logPage.value, logPageSize.value);
 }
 
 async function changePassword() {
@@ -1664,66 +1805,66 @@ async function changePassword() {
     await apiRequest('/api/auth/change-password', 'POST', {
       old_password: oldPwd.value,
       new_password: newPwd.value,
-    })
-    message.success('密码修改成功')
-    oldPwd.value = ''
-    newPwd.value = ''
-    showPwd.value = false
+    });
+    message.success('密码修改成功');
+    oldPwd.value = '';
+    newPwd.value = '';
+    showPwd.value = false;
   } catch (e: any) {
-    handleRequestError(e)
+    handleRequestError(e);
   }
 }
 
 function logout() {
-  const token = auth.token
+  const token = auth.token;
   if (cacheCountdownTimer !== null) {
-    window.clearInterval(cacheCountdownTimer)
-    cacheCountdownTimer = null
+    window.clearInterval(cacheCountdownTimer);
+    cacheCountdownTimer = null;
   }
   if (token) {
     fetch(`${auth.apiBase}/api/auth/logout`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
       keepalive: true,
-    }).catch(() => undefined)
+    }).catch(() => undefined);
   }
-  resetProjectSessionVisuals()
-  auth.clearSession()
-  router.push('/login')
+  resetProjectSessionVisuals();
+  auth.clearSession();
+  router.push('/login');
 }
 
 function ensureSessionAliveBeforeAction() {
   if (!auth.token) {
-    return false
+    return false;
   }
   if (auth.ensureSession()) {
-    return true
+    return true;
   }
   if (cacheCountdownTimer !== null) {
-    window.clearInterval(cacheCountdownTimer)
-    cacheCountdownTimer = null
+    window.clearInterval(cacheCountdownTimer);
+    cacheCountdownTimer = null;
   }
-  auth.clearSession()
-  void router.replace('/login')
-  return false
+  auth.clearSession();
+  void router.replace('/login');
+  return false;
 }
 
 function handleVisibilityOrFocus() {
   if (document.visibilityState === 'hidden') {
-    return
+    return;
   }
-  ensureSessionAliveBeforeAction()
+  ensureSessionAliveBeforeAction();
 }
 
 function handleWindowClose() {
   if (windowCloseHandled) {
-    return
+    return;
   }
-  const meta = auth.markWindowClosed()
+  const meta = auth.markWindowClosed();
   if (!meta || !auth.token) {
-    return
+    return;
   }
-  windowCloseHandled = true
+  windowCloseHandled = true;
   fetch(`${auth.apiBase}/api/auth/window-close-start`, {
     method: 'POST',
     headers: {
@@ -1732,38 +1873,38 @@ function handleWindowClose() {
     },
     body: JSON.stringify(meta),
     keepalive: true,
-  }).catch(() => undefined)
+  }).catch(() => undefined);
 }
 
 onMounted(async () => {
-  windowCloseHandled = false
-  document.addEventListener('visibilitychange', handleVisibilityOrFocus)
-  window.addEventListener('focus', handleVisibilityOrFocus)
-  window.addEventListener('beforeunload', handleWindowClose)
-  window.addEventListener('pagehide', handleWindowClose)
-  window.addEventListener('resize', syncViewportState)
-  window.addEventListener('storage', handleStorageSync)
-  syncViewportState()
+  windowCloseHandled = false;
+  document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+  window.addEventListener('focus', handleVisibilityOrFocus);
+  window.addEventListener('beforeunload', handleWindowClose);
+  window.addEventListener('pagehide', handleWindowClose);
+  window.addEventListener('resize', syncViewportState);
+  window.addEventListener('storage', handleStorageSync);
+  syncViewportState();
   if (!ensureSessionAliveBeforeAction()) {
-    return
+    return;
   }
-  await loadAuthMeta()
-  startCacheCountdownTimer()
-  loadCredentials().catch((e) => handleRequestError(e))
-})
+  await loadAuthMeta();
+  startCacheCountdownTimer();
+  loadCredentials().catch(e => handleRequestError(e));
+});
 
 onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', handleVisibilityOrFocus)
-  window.removeEventListener('focus', handleVisibilityOrFocus)
-  window.removeEventListener('beforeunload', handleWindowClose)
-  window.removeEventListener('pagehide', handleWindowClose)
-  window.removeEventListener('resize', syncViewportState)
-  window.removeEventListener('storage', handleStorageSync)
+  document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+  window.removeEventListener('focus', handleVisibilityOrFocus);
+  window.removeEventListener('beforeunload', handleWindowClose);
+  window.removeEventListener('pagehide', handleWindowClose);
+  window.removeEventListener('resize', syncViewportState);
+  window.removeEventListener('storage', handleStorageSync);
   if (cacheCountdownTimer !== null) {
-    window.clearInterval(cacheCountdownTimer)
-    cacheCountdownTimer = null
+    window.clearInterval(cacheCountdownTimer);
+    cacheCountdownTimer = null;
   }
-})
+});
 </script>
 
 <style scoped>
@@ -2399,4 +2540,3 @@ onBeforeUnmount(() => {
   }
 }
 </style>
-

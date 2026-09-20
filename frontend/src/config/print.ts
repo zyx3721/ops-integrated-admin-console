@@ -28,37 +28,37 @@ export const PRINT_SECTION_VALUES = [
   '长亮科技\\总裁办公室',
   '长亮科技\\北京运营中心',
   '外部人员',
-]
+];
 
 export const PRINT_SEARCH_KEY_OPTIONS = [
   { label: '用户名', value: 'username' },
   { label: '姓名', value: 'fullname' },
   { label: '邮箱', value: 'email' },
-]
+];
 
 export const PRINT_GENDER_OPTIONS_ADD = [
   { label: '男', value: 'male' },
   { label: '女', value: 'female' },
-]
+];
 
 export const PRINT_GENDER_OPTIONS_MODIFY = [
   { label: '男', value: 'male' },
   { label: '女', value: 'female' },
   { label: '未知', value: 'unknown' },
-]
+];
 
 export const PRINT_STATUS_OPTIONS = [
   { label: '正常', value: 'enabled' },
   { label: '禁用', value: 'disabled' },
-]
+];
 
 export const PRINT_ROLE_OPTIONS = [
   { label: '彩色权限', value: '13a8c61c6888a4c' },
   { label: '报表', value: '36b238261872cd10208' },
   { label: '管理员', value: '7d9bfe7cd65a29' },
   { label: '黑白权限', value: '12483a1e79473e4' },
-]
+];
 
 export const PRINT_ROLE_NAME_TO_ID: Record<string, string> = Object.fromEntries(
-  PRINT_ROLE_OPTIONS.map((item) => [item.label, item.value]),
-)
+  PRINT_ROLE_OPTIONS.map(item => [item.label, item.value])
+);

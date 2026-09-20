@@ -4,17 +4,15 @@
       <div class="error-code">404</div>
       <h1 class="error-title">页面不存在</h1>
       <p class="error-desc">抱歉，您访问的页面不存在或已被移除</p>
-      <n-button type="primary" size="large" @click="router.push('/')">
-        返回首页
-      </n-button>
+      <n-button type="primary" size="large" @click="router.push('/')"> 返回首页 </n-button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import { useRouter } from 'vue-router';
 
-const router = useRouter()
+const router = useRouter();
 </script>
 
 <style lang="scss" scoped>
@@ -23,7 +21,7 @@ const router = useRouter()
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #F3F4F6;
+  background: #f3f4f6;
 }
 
 .error-content {
@@ -33,7 +31,7 @@ const router = useRouter()
 .error-code {
   font-size: 120px;
   font-weight: 800;
-  color: #E5E7EB;
+  color: #e5e7eb;
   line-height: 1;
   margin-bottom: 16px;
 }
@@ -47,7 +45,7 @@ const router = useRouter()
 
 .error-desc {
   font-size: 16px;
-  color: #6B7280;
+  color: #6b7280;
   margin-bottom: 32px;
 }
 </style>

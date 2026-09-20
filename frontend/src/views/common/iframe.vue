@@ -14,28 +14,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 
-const route = useRoute()
-const iframeRef = ref<HTMLIFrameElement | null>(null)
-const loading = ref(true)
+const route = useRoute();
+const iframeRef = ref<HTMLIFrameElement | null>(null);
+const loading = ref(true);
 
 // 从路由 meta 中获取外链地址
 const frameSrc = computed(() => {
-  return (route.meta.frameSrc as string) || ''
-})
+  return (route.meta.frameSrc as string) || '';
+});
 
 function handleLoad() {
-  loading.value = false
+  loading.value = false;
 }
 
 onMounted(() => {
   // 如果 5 秒后还在加载，强制关闭 loading（防止跨域问题导致 load 事件不触发）
   setTimeout(() => {
-    loading.value = false
-  }, 5000)
-})
+    loading.value = false;
+  }, 5000);
+});
 </script>
 
 <style lang="scss" scoped>
@@ -44,11 +44,11 @@ onMounted(() => {
   height: 100%;
   min-height: calc(100vh - 120px);
   position: relative;
-  
+
   :deep(.n-spin-container) {
     height: 100%;
   }
-  
+
   :deep(.n-spin-content) {
     height: 100%;
   }

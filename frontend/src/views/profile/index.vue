@@ -130,9 +130,7 @@
 
           <div class="form-actions">
             <n-button @click="handleReset">重置</n-button>
-            <n-button type="primary" :loading="saving" @click="handleSave">
-              保存修改
-            </n-button>
+            <n-button type="primary" :loading="saving" @click="handleSave"> 保存修改 </n-button>
           </div>
         </n-card>
       </div>
@@ -141,20 +139,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useMessage, type FormInst, type FormRules } from 'naive-ui'
-import { CameraOutline, PersonOutline, CreateOutline } from '@vicons/ionicons5'
-import { authApi, type ProfileInfo } from '@/api/auth'
-import { fileApi } from '@/api/system'
-import { useUserStore } from '@/stores/user'
+import { ref, onMounted } from 'vue';
+import { useMessage, type FormInst, type FormRules } from 'naive-ui';
+import { CameraOutline, PersonOutline, CreateOutline } from '@vicons/ionicons5';
+import { authApi, type ProfileInfo } from '@/api/auth';
+import { fileApi } from '@/api/system';
+import { useUserStore } from '@/stores/user';
 
-const message = useMessage()
-const userStore = useUserStore()
+const message = useMessage();
+const userStore = useUserStore();
 
-const formRef = ref<FormInst | null>(null)
-const fileInputRef = ref<HTMLInputElement | null>(null)
-const loading = ref(false)
-const saving = ref(false)
+const formRef = ref<FormInst | null>(null);
+const fileInputRef = ref<HTMLInputElement | null>(null);
+const loading = ref(false);
+const saving = ref(false);
 
 const formData = ref<Partial<ProfileInfo>>({
   id: 0,
@@ -170,79 +168,73 @@ const formData = ref<Partial<ProfileInfo>>({
   postNames: '',
   remark: '',
   userType: '',
-  createTime: ''
-})
+  createTime: '',
+});
 
-const originalData = ref<Partial<ProfileInfo>>({})
+const originalData = ref<Partial<ProfileInfo>>({});
 
 const rules: FormRules = {
-  nickname: [
-    { required: true, message: '请输入昵称', trigger: 'blur' }
-  ],
-  email: [
-    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
-  ],
-  phone: [
-    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' }
-  ]
-}
+  nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
+  email: [{ type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }],
+  phone: [{ pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' }],
+};
 
 function getUserTypeText(type?: string): string {
   const map: Record<string, string> = {
-    'admin': '后台管理员',
-    'pc': 'PC前台用户',
-    'app': 'App用户'
-  }
-  return map[type || ''] || '未知'
+    admin: '后台管理员',
+    pc: 'PC前台用户',
+    app: 'App用户',
+  };
+  return map[type || ''] || '未知';
 }
 
 function getGenderText(gender?: number): string {
   const map: Record<number, string> = {
     1: '男',
     2: '女',
-    0: '保密'
-  }
-  return map[gender || 0] || '未知'
+    0: '保密',
+  };
+  return map[gender || 0] || '未知';
 }
 
 function triggerUpload() {
-  fileInputRef.value?.click()
+  fileInputRef.value?.click();
 }
 
 async function handleFileChange(e: Event) {
-  const target = e.target as HTMLInputElement
-  const file = target.files?.[0]
-  if (!file) return
+  const target = e.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (!file) return;
 
   // 验证文件类型
   if (!file.type.startsWith('image/')) {
-    message.warning('请选择图片文件')
-    return
+    message.warning('请选择图片文件');
+    return;
   }
 
   // 验证文件大小（最大5MB）
   if (file.size > 5 * 1024 * 1024) {
-    message.warning('图片大小不能超过5MB')
-    return
+    message.warning('图片大小不能超过5MB');
+    return;
   }
 
   try {
-    message.loading('头像上传中...')
-    const result = await fileApi.uploadImage(file)
-    formData.value.avatar = result.url
-    message.success('头像上传成功')
+    message.loading('头像上传中...');
+    const result = await fileApi.uploadImage(file);
+    formData.value.avatar = result.url;
+    message.success('头像上传成功');
   } catch (error) {
-    message.error('头像上传失败')
+    message.error('头像上传失败');
   }
 
   // 清空input，允许重复选择同一文件
-  target.value = ''
+  target.value = '';
 }
 
 async function loadProfile() {
   try {
-    loading.value = true
-    const data = await authApi.getProfile()
+    loading.value = true;
+    const data = await authApi.getProfile();
     formData.value = {
       id: data.id,
       username: data.username,
@@ -257,50 +249,50 @@ async function loadProfile() {
       postNames: data.postNames || '',
       remark: data.remark || '',
       userType: data.userType || '',
-      createTime: data.createTime || ''
-    }
+      createTime: data.createTime || '',
+    };
     // 保存原始数据用于重置
-    originalData.value = { ...formData.value }
+    originalData.value = { ...formData.value };
   } catch (error) {
-    message.error('加载个人信息失败')
+    message.error('加载个人信息失败');
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 async function handleSave() {
   try {
-    await formRef.value?.validate()
-    saving.value = true
+    await formRef.value?.validate();
+    saving.value = true;
     await authApi.updateProfile({
       nickname: formData.value.nickname,
       email: formData.value.email,
       phone: formData.value.phone,
       avatar: formData.value.avatar,
       gender: formData.value.gender,
-      remark: formData.value.remark
-    })
-    message.success('保存成功')
+      remark: formData.value.remark,
+    });
+    message.success('保存成功');
     // 更新store中的用户信息
-    await userStore.getInfo()
+    await userStore.getInfo();
     // 更新原始数据
-    originalData.value = { ...formData.value }
+    originalData.value = { ...formData.value };
   } catch (error: any) {
     if (error?.message) {
-      message.error(error.message)
+      message.error(error.message);
     }
   } finally {
-    saving.value = false
+    saving.value = false;
   }
 }
 
 function handleReset() {
-  formData.value = { ...originalData.value }
+  formData.value = { ...originalData.value };
 }
 
 onMounted(() => {
-  loadProfile()
-})
+  loadProfile();
+});
 </script>
 
 <style scoped>

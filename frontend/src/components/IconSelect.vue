@@ -1,19 +1,14 @@
 <template>
   <n-popover trigger="click" placement="bottom" :width="400">
     <template #trigger>
-      <n-input
-        :value="modelValue"
-        placeholder="请选择图标"
-        readonly
-        style="cursor: pointer"
-      >
-        <template #prefix v-if="modelValue">
+      <n-input :value="modelValue" placeholder="请选择图标" readonly style="cursor: pointer">
+        <template v-if="modelValue" #prefix>
           <n-icon :size="18">
             <component :is="getIconComponent(modelValue)" />
           </n-icon>
         </template>
         <template #suffix>
-          <n-icon :size="14" style="cursor: pointer" @click.stop="handleClear" v-if="modelValue">
+          <n-icon v-if="modelValue" :size="14" style="cursor: pointer" @click.stop="handleClear">
             <CloseOutline />
           </n-icon>
         </template>
@@ -34,8 +29,8 @@
             :key="icon.name"
             class="icon-item"
             :class="{ active: modelValue === icon.name }"
-            @click="handleSelect(icon.name)"
             :title="icon.name"
+            @click="handleSelect(icon.name)"
           >
             <n-icon :size="22">
               <component :is="icon.component" />
@@ -49,8 +44,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, markRaw, type Component } from 'vue'
-import { NIcon, NInput, NPopover, NScrollbar } from 'naive-ui'
+import { ref, computed, markRaw, type Component } from 'vue';
+import { NIcon, NInput, NPopover, NScrollbar } from 'naive-ui';
 import {
   HomeOutline,
   SettingsOutline,
@@ -238,20 +233,20 @@ import {
   EllipsisVerticalOutline,
   ReorderFourOutline,
   ReorderThreeOutline,
-  ReorderTwoOutline
-} from '@vicons/ionicons5'
+  ReorderTwoOutline,
+} from '@vicons/ionicons5';
 
-defineOptions({ name: 'IconSelect' })
+defineOptions({ name: 'IconSelect' });
 
 const props = defineProps<{
-  modelValue: string
-}>()
+  modelValue: string;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: string): void
-}>()
+  (e: 'update:modelValue', value: string): void;
+}>();
 
-const searchText = ref('')
+const searchText = ref('');
 
 // 图标列表
 const iconList: { name: string; label: string; component: Component }[] = [
@@ -413,45 +408,53 @@ const iconList: { name: string; label: string; component: Component }[] = [
   { name: 'AccessibilityOutline', label: '辅助功能', component: markRaw(AccessibilityOutline) },
   { name: 'PlanetOutline', label: '星球', component: markRaw(PlanetOutline) },
   { name: 'EarthOutline', label: '地球', component: markRaw(EarthOutline) },
-  { name: 'EllipsisHorizontalOutline', label: '更多(横)', component: markRaw(EllipsisHorizontalOutline) },
-  { name: 'EllipsisVerticalOutline', label: '更多(竖)', component: markRaw(EllipsisVerticalOutline) },
+  {
+    name: 'EllipsisHorizontalOutline',
+    label: '更多(横)',
+    component: markRaw(EllipsisHorizontalOutline),
+  },
+  {
+    name: 'EllipsisVerticalOutline',
+    label: '更多(竖)',
+    component: markRaw(EllipsisVerticalOutline),
+  },
   { name: 'ReorderFourOutline', label: '排序4', component: markRaw(ReorderFourOutline) },
   { name: 'ReorderThreeOutline', label: '排序3', component: markRaw(ReorderThreeOutline) },
-  { name: 'ReorderTwoOutline', label: '排序2', component: markRaw(ReorderTwoOutline) }
-]
+  { name: 'ReorderTwoOutline', label: '排序2', component: markRaw(ReorderTwoOutline) },
+];
 
 // 过滤图标
 const filteredIcons = computed(() => {
-  if (!searchText.value) return iconList
-  const keyword = searchText.value.toLowerCase()
+  if (!searchText.value) return iconList;
+  const keyword = searchText.value.toLowerCase();
   return iconList.filter(
     icon => icon.name.toLowerCase().includes(keyword) || icon.label.includes(keyword)
-  )
-})
+  );
+});
 
 // 图标映射
-const iconMap: Record<string, Component> = {}
+const iconMap: Record<string, Component> = {};
 iconList.forEach(icon => {
-  iconMap[icon.name] = icon.component
-})
+  iconMap[icon.name] = icon.component;
+});
 
 // 获取图标组件
 function getIconComponent(name: string): Component | undefined {
-  return iconMap[name]
+  return iconMap[name];
 }
 
 // 选择图标
 function handleSelect(name: string) {
-  emit('update:modelValue', name)
+  emit('update:modelValue', name);
 }
 
 // 清除
 function handleClear() {
-  emit('update:modelValue', '')
+  emit('update:modelValue', '');
 }
 
 // 导出获取图标方法供外部使用
-defineExpose({ getIconComponent, iconMap })
+defineExpose({ getIconComponent, iconMap });
 </script>
 
 <style scoped lang="scss">

@@ -35,4 +35,4 @@ export const VPN_SECTION_VALUES = [
   '战略发展部^长亮科技^root',
   'Manager^root',
   '浙农信项目^root',
-]
+];

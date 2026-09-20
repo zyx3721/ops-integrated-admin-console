@@ -1,6 +1,9 @@
 <template>
   <Transition name="slide-up">
-    <div v-if="messageStore.showNotification && messageStore.currentNotification" class="notification-popup">
+    <div
+      v-if="messageStore.showNotification && messageStore.currentNotification"
+      class="notification-popup"
+    >
       <div class="notification-header">
         <div class="notification-icon">
           <n-icon v-if="messageStore.currentNotification.type === 'notice'" size="20">
@@ -21,47 +24,47 @@
         {{ messageStore.currentNotification.content }}
       </div>
       <div class="notification-footer">
-        <span class="notification-time">{{ formatTime(messageStore.currentNotification.time) }}</span>
-        <n-button text type="primary" size="small" @click="handleView">
-          查看详情
-        </n-button>
+        <span class="notification-time">{{
+          formatTime(messageStore.currentNotification.time)
+        }}</span>
+        <n-button text type="primary" size="small" @click="handleView"> 查看详情 </n-button>
       </div>
     </div>
   </Transition>
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-import { NotificationsOutline, ChatbubbleOutline, CloseOutline } from '@vicons/ionicons5'
-import { useMessageStore } from '@/stores/message'
+import { useRouter } from 'vue-router';
+import { NotificationsOutline, ChatbubbleOutline, CloseOutline } from '@vicons/ionicons5';
+import { useMessageStore } from '@/stores/message';
 
-const router = useRouter()
-const messageStore = useMessageStore()
+const router = useRouter();
+const messageStore = useMessageStore();
 
 function formatTime(timestamp: number | string | undefined): string {
-  if (!timestamp) return ''
-  const date = new Date(timestamp)
-  if (isNaN(date.getTime())) return ''
-  const hours = date.getHours().toString().padStart(2, '0')
-  const minutes = date.getMinutes().toString().padStart(2, '0')
-  return `${hours}:${minutes}`
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  if (isNaN(date.getTime())) return '';
+  const hours = date.getHours().toString().padStart(2, '0');
+  const minutes = date.getMinutes().toString().padStart(2, '0');
+  return `${hours}:${minutes}`;
 }
 
 function handleView() {
-  const notification = messageStore.currentNotification
-  messageStore.closeNotification()
+  const notification = messageStore.currentNotification;
+  messageStore.closeNotification();
   if (notification?.type === 'notice') {
-    router.push('/message/notice')
+    router.push('/message/notice');
   } else {
     // 如果有群ID，跳转到群聊
     if (notification?.groupId) {
-      router.push({ path: '/message/chat', query: { groupId: notification.groupId.toString() } })
+      router.push({ path: '/message/chat', query: { groupId: notification.groupId.toString() } });
     }
     // 如果有发送者ID，跳转到私聊
     else if (notification?.senderId) {
-      router.push({ path: '/message/chat', query: { userId: notification.senderId.toString() } })
+      router.push({ path: '/message/chat', query: { userId: notification.senderId.toString() } });
     } else {
-      router.push('/message/chat')
+      router.push('/message/chat');
     }
   }
 }

@@ -10,4 +10,4 @@ export const AD_ORG_UNIT_VALUES = [
   'XXKFB',
   'TEST',
   'TEMP',
-]
+];

@@ -28,11 +28,15 @@
           <n-form-item>
             <n-space>
               <n-button type="primary" @click="handleSearch">
-                <template #icon><n-icon><SearchOutline /></n-icon></template>
+                <template #icon
+                  ><n-icon><SearchOutline /></n-icon
+                ></template>
                 搜索
               </n-button>
               <n-button @click="handleReset">
-                <template #icon><n-icon><RefreshOutline /></n-icon></template>
+                <template #icon
+                  ><n-icon><RefreshOutline /></n-icon
+                ></template>
                 重置
               </n-button>
             </n-space>
@@ -43,7 +47,9 @@
       <!-- 工具栏 -->
       <div class="table-toolbar">
         <n-button v-if="hasPermission('sys:notice:add')" type="primary" @click="handleAdd">
-          <template #icon><n-icon><AddOutline /></n-icon></template>
+          <template #icon
+            ><n-icon><AddOutline /></n-icon
+          ></template>
           新增通知
         </n-button>
       </div>
@@ -57,7 +63,10 @@
         remote
       />
 
-      <div class="pagination-container" style="display: flex; justify-content: flex-end; margin-top: 12px">
+      <div
+        class="pagination-container"
+        style="display: flex; justify-content: flex-end; margin-top: 12px"
+      >
         <n-pagination
           v-model:page="pagination.page"
           v-model:page-size="pagination.pageSize"
@@ -68,9 +77,7 @@
           @update:page="handlePageChange"
           @update:page-size="handlePageSizeChange"
         >
-          <template #prefix>
-            共 {{ pagination.itemCount }} 条
-          </template>
+          <template #prefix> 共 {{ pagination.itemCount }} 条 </template>
         </n-pagination>
       </div>
     </n-card>
@@ -139,45 +146,55 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, h, onMounted } from 'vue'
-import { NButton, NTag, NSpace, NPagination, useMessage, useDialog, type DataTableColumns, type FormInst, type FormRules } from 'naive-ui'
-import { SearchOutline, RefreshOutline, AddOutline } from '@vicons/ionicons5'
-import { noticeApi, type SysNotice } from '@/api/message'
-import { useUserStore } from '@/stores/user'
+import { ref, reactive, h, onMounted } from 'vue';
+import {
+  NButton,
+  NTag,
+  NSpace,
+  NPagination,
+  useMessage,
+  useDialog,
+  type DataTableColumns,
+  type FormInst,
+  type FormRules,
+} from 'naive-ui';
+import { SearchOutline, RefreshOutline, AddOutline } from '@vicons/ionicons5';
+import { noticeApi, type SysNotice } from '@/api/message';
+import { useUserStore } from '@/stores/user';
 
-const message = useMessage()
-const dialog = useDialog()
-const userStore = useUserStore()
-const hasPermission = (permission: string) => userStore.hasPermission(permission)
+const message = useMessage();
+const dialog = useDialog();
+const userStore = useUserStore();
+const hasPermission = (permission: string) => userStore.hasPermission(permission);
 
 // 搜索表单
 const searchForm = reactive({
   title: '',
   noticeType: null as number | null,
-  status: null as number | null
-})
+  status: null as number | null,
+});
 
 // 选项
 const noticeTypeOptions = [
   { label: '通知', value: 1 },
-  { label: '公告', value: 2 }
-]
+  { label: '公告', value: 2 },
+];
 
 const statusOptions = [
   { label: '草稿', value: 0 },
-  { label: '已发布', value: 1 }
-]
+  { label: '已发布', value: 1 },
+];
 
 // 表格数据
-const tableData = ref<SysNotice[]>([])
-const loading = ref(false)
+const tableData = ref<SysNotice[]>([]);
+const loading = ref(false);
 const pagination = reactive({
   page: 1,
   pageSize: 10,
   itemCount: 0,
   showSizePicker: true,
-  pageSizes: [10, 20, 50]
-})
+  pageSizes: [10, 20, 50],
+});
 
 // 表格列
 const columns: DataTableColumns<SysNotice> = [
@@ -190,22 +207,26 @@ const columns: DataTableColumns<SysNotice> = [
     render(row) {
       const typeMap: Record<number, { text: string; type: 'info' | 'warning' }> = {
         1: { text: '通知', type: 'info' },
-        2: { text: '公告', type: 'warning' }
-      }
-      const config = typeMap[row.noticeType] || { text: '未知', type: 'info' as const }
-      return h(NTag, { type: config.type, size: 'small' }, { default: () => config.text })
-    }
+        2: { text: '公告', type: 'warning' },
+      };
+      const config = typeMap[row.noticeType] || { text: '未知', type: 'info' as const };
+      return h(NTag, { type: config.type, size: 'small' }, { default: () => config.text });
+    },
   },
   {
     title: '状态',
     key: 'status',
     width: 100,
     render(row) {
-      return h(NTag, {
-        type: row.status === 1 ? 'success' : 'default',
-        size: 'small'
-      }, { default: () => row.status === 1 ? '已发布' : '草稿' })
-    }
+      return h(
+        NTag,
+        {
+          type: row.status === 1 ? 'success' : 'default',
+          size: 'small',
+        },
+        { default: () => (row.status === 1 ? '已发布' : '草稿') }
+      );
+    },
   },
   { title: '创建者', key: 'createName', width: 100 },
   { title: '创建时间', key: 'createTime', width: 180 },
@@ -215,115 +236,131 @@ const columns: DataTableColumns<SysNotice> = [
     width: 250,
     fixed: 'right',
     render(row) {
-      const buttons = [h(NButton, { size: 'small', onClick: () => handleView(row) }, { default: () => '查看' })]
+      const buttons = [
+        h(NButton, { size: 'small', onClick: () => handleView(row) }, { default: () => '查看' }),
+      ];
       if (hasPermission('sys:notice:edit')) {
-        buttons.push(h(NButton, { size: 'small', onClick: () => handleEdit(row) }, { default: () => '编辑' }))
+        buttons.push(
+          h(NButton, { size: 'small', onClick: () => handleEdit(row) }, { default: () => '编辑' })
+        );
         if (row.status === 0) {
-          buttons.push(h(NButton, { size: 'small', type: 'info', onClick: () => handlePublish(row) }, { default: () => '发布' }))
+          buttons.push(
+            h(
+              NButton,
+              { size: 'small', type: 'info', onClick: () => handlePublish(row) },
+              { default: () => '发布' }
+            )
+          );
         }
       }
       if (hasPermission('sys:notice:delete')) {
-        buttons.push(h(NButton, { size: 'small', type: 'error', onClick: () => handleDelete(row) }, { default: () => '删除' }))
+        buttons.push(
+          h(
+            NButton,
+            { size: 'small', type: 'error', onClick: () => handleDelete(row) },
+            { default: () => '删除' }
+          )
+        );
       }
-      return h(NSpace, null, { default: () => buttons })
-    }
-  }
-]
+      return h(NSpace, null, { default: () => buttons });
+    },
+  },
+];
 
 // 弹窗
-const modalVisible = ref(false)
-const modalTitle = ref('新增通知')
-const formRef = ref<FormInst | null>(null)
-const submitLoading = ref(false)
+const modalVisible = ref(false);
+const modalTitle = ref('新增通知');
+const formRef = ref<FormInst | null>(null);
+const submitLoading = ref(false);
 
 const formData = reactive<SysNotice>({
   id: undefined,
   title: '',
   content: '',
   noticeType: 1,
-  status: 0
-})
+  status: 0,
+});
 
 const rules: FormRules = {
   title: [{ required: true, message: '请输入通知标题', trigger: 'blur' }],
   noticeType: [{ required: true, message: '请选择通知类型', trigger: 'change' }],
-  content: [{ required: true, message: '请输入通知内容', trigger: 'blur' }]
-}
+  content: [{ required: true, message: '请输入通知内容', trigger: 'blur' }],
+};
 
 // 详情弹窗
-const detailVisible = ref(false)
-const detailData = ref<SysNotice | null>(null)
+const detailVisible = ref(false);
+const detailData = ref<SysNotice | null>(null);
 
 // 加载数据
 async function loadData() {
-  loading.value = true
+  loading.value = true;
   try {
     const res = await noticeApi.page({
       page: pagination.page,
       pageSize: pagination.pageSize,
       title: searchForm.title || undefined,
       noticeType: searchForm.noticeType ?? undefined,
-      status: searchForm.status ?? undefined
-    })
-    tableData.value = res.list
-    pagination.itemCount = Number(res.total)
+      status: searchForm.status ?? undefined,
+    });
+    tableData.value = res.list;
+    pagination.itemCount = Number(res.total);
   } catch (error) {
     // 错误已在拦截器处理
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 // 搜索
 function handleSearch() {
-  pagination.page = 1
-  loadData()
+  pagination.page = 1;
+  loadData();
 }
 
 // 重置
 function handleReset() {
-  searchForm.title = ''
-  searchForm.noticeType = null
-  searchForm.status = null
-  handleSearch()
+  searchForm.title = '';
+  searchForm.noticeType = null;
+  searchForm.status = null;
+  handleSearch();
 }
 
 // 分页
 function handlePageChange(page: number) {
-  pagination.page = page
-  loadData()
+  pagination.page = page;
+  loadData();
 }
 
 function handlePageSizeChange(pageSize: number) {
-  pagination.pageSize = pageSize
-  pagination.page = 1
-  loadData()
+  pagination.pageSize = pageSize;
+  pagination.page = 1;
+  loadData();
 }
 
 // 新增
 function handleAdd() {
-  modalTitle.value = '新增通知'
+  modalTitle.value = '新增通知';
   Object.assign(formData, {
     id: undefined,
     title: '',
     content: '',
     noticeType: 1,
-    status: 0
-  })
-  modalVisible.value = true
+    status: 0,
+  });
+  modalVisible.value = true;
 }
 
 // 编辑
 async function handleEdit(row: SysNotice) {
-  modalTitle.value = '编辑通知'
-  Object.assign(formData, row)
-  modalVisible.value = true
+  modalTitle.value = '编辑通知';
+  Object.assign(formData, row);
+  modalVisible.value = true;
 }
 
 // 查看
 function handleView(row: SysNotice) {
-  detailData.value = row
-  detailVisible.value = true
+  detailData.value = row;
+  detailVisible.value = true;
 }
 
 // 发布
@@ -335,36 +372,36 @@ function handlePublish(row: SysNotice) {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await noticeApi.publish(row.id!)
-        message.success('发布成功')
-        loadData()
+        await noticeApi.publish(row.id!);
+        message.success('发布成功');
+        loadData();
       } catch (error) {
         // 错误已在拦截器处理
       }
-    }
-  })
+    },
+  });
 }
 
 // 提交
 async function handleSubmit() {
   try {
-    await formRef.value?.validate()
-    submitLoading.value = true
+    await formRef.value?.validate();
+    submitLoading.value = true;
 
     if (formData.id) {
-      await noticeApi.update(formData)
-      message.success('更新成功')
+      await noticeApi.update(formData);
+      message.success('更新成功');
     } else {
-      await noticeApi.create(formData)
-      message.success('创建成功')
+      await noticeApi.create(formData);
+      message.success('创建成功');
     }
 
-    modalVisible.value = false
-    loadData()
+    modalVisible.value = false;
+    loadData();
   } catch (error) {
     // 错误已在拦截器处理
   } finally {
-    submitLoading.value = false
+    submitLoading.value = false;
   }
 }
 
@@ -377,19 +414,19 @@ function handleDelete(row: SysNotice) {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await noticeApi.delete(row.id!)
-        message.success('删除成功')
-        loadData()
+        await noticeApi.delete(row.id!);
+        message.success('删除成功');
+        loadData();
       } catch (error) {
         // 错误已在拦截器处理
       }
-    }
-  })
+    },
+  });
 }
 
 onMounted(() => {
-  loadData()
-})
+  loadData();
+});
 </script>
 
 <style scoped>
@@ -419,7 +456,7 @@ onMounted(() => {
   color: #333;
   white-space: pre-wrap;
 }
-.page-layout{
+.page-layout {
   height: calc(100vh - 160px);
 }
 </style>

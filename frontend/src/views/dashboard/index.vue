@@ -9,12 +9,8 @@
             {{ userStore.nickname?.charAt(0) || 'U' }}
           </n-avatar>
           <div class="welcome-text">
-            <h1 class="welcome-title">
-              {{ getGreeting() }}，{{ userStore.nickname }} 👋
-            </h1>
-            <p class="welcome-desc">
-              这是您的管理控制台，您可以在这里管理系统的各项功能
-            </p>
+            <h1 class="welcome-title">{{ getGreeting() }}，{{ userStore.nickname }} 👋</h1>
+            <p class="welcome-desc">这是您的管理控制台，您可以在这里管理系统的各项功能</p>
           </div>
         </div>
         <div class="welcome-time">
@@ -24,9 +20,19 @@
       </div>
       <!-- 右侧轮播Banner -->
       <div class="welcome-banner">
-        <n-carousel autoplay :interval="5000" dot-type="line" show-arrow="hover" class="banner-carousel">
-          <div v-for="(banner, index) in banners" :key="index" class="banner-item"
-               :style="{ background: banner.bgColor }">
+        <n-carousel
+          autoplay
+          :interval="5000"
+          dot-type="line"
+          show-arrow="hover"
+          class="banner-carousel"
+        >
+          <div
+            v-for="(banner, index) in banners"
+            :key="index"
+            class="banner-item"
+            :style="{ background: banner.bgColor }"
+          >
             <div class="banner-content">
               <div class="banner-text">
                 <h3 class="banner-title">{{ banner.title }}</h3>
@@ -34,7 +40,7 @@
               </div>
               <div class="banner-icon">
                 <n-icon :size="64" :color="banner.iconColor">
-                  <component :is="banner.icon"/>
+                  <component :is="banner.icon" />
                 </n-icon>
               </div>
             </div>
@@ -49,11 +55,11 @@
         <div class="stat-content">
           <div class="stat-icon" :style="{ background: stat.bgColor }">
             <n-icon size="24" :color="stat.color">
-              <component :is="stat.icon"/>
+              <component :is="stat.icon" />
             </n-icon>
           </div>
           <div class="stat-info">
-            <n-skeleton v-if="loading" :width="60" :height="28"/>
+            <n-skeleton v-if="loading" :width="60" :height="28" />
             <div v-else class="stat-value">{{ stat.value }}</div>
             <div class="stat-title">{{ stat.title }}</div>
           </div>
@@ -68,14 +74,14 @@
         <n-card title="快捷入口" class="shortcuts-card">
           <div class="shortcuts-grid">
             <div
-                v-for="shortcut in shortcuts"
-                :key="shortcut.path"
-                class="shortcut-item"
-                @click="router.push(shortcut.path)"
+              v-for="shortcut in shortcuts"
+              :key="shortcut.path"
+              class="shortcut-item"
+              @click="router.push(shortcut.path)"
             >
               <div class="shortcut-icon" :style="{ background: shortcut.bgColor }">
                 <n-icon size="24" :color="shortcut.color">
-                  <component :is="shortcut.icon"/>
+                  <component :is="shortcut.icon" />
                 </n-icon>
               </div>
               <div class="shortcut-name">{{ shortcut.name }}</div>
@@ -89,11 +95,11 @@
         <n-card title="更新日志" class="changelog-card">
           <n-timeline>
             <n-timeline-item
-                v-for="log in changelog"
-                :key="log.version"
-                :type="log.type"
-                :title="log.version"
-                :time="log.date"
+              v-for="log in changelog"
+              :key="log.version"
+              :type="log.type"
+              :title="log.version"
+              :time="log.date"
             >
               <ul class="changelog-list">
                 <li v-for="(item, idx) in log.changes" :key="idx">{{ item }}</li>
@@ -126,39 +132,45 @@
           <div class="author-content">
             <div class="author-avatar">
               <n-avatar
-                  round
-                  :size="80"
-                  src="https://foruda.gitee.com/avatar/1692522394185109890/4768152_marsfactory_1692522394.png!avatar30"
+                round
+                :size="80"
+                src="https://foruda.gitee.com/avatar/1692522394185109890/4768152_marsfactory_1692522394.png!avatar30"
               >
               </n-avatar>
             </div>
             <div class="author-info">
               <h3 class="author-name">程序员Mars</h3>
-              <p class="author-desc">开源作者全栈开发，抖音技术博主，专注于后台管理系统的开发与优化。</p>
+              <p class="author-desc">
+                开源作者全栈开发，抖音技术博主，专注于后台管理系统的开发与优化。
+              </p>
               <div class="author-links">
                 <n-space>
-                  <a href="https://gitee.com/Marsfactory/mars-admin" target="_blank" class="author-link">
+                  <a
+                    href="https://gitee.com/Marsfactory/mars-admin"
+                    target="_blank"
+                    class="author-link"
+                  >
                     <n-icon size="16">
-                      <LogoGitlab/>
+                      <LogoGitlab />
                     </n-icon>
                     <span>Gitee</span>
                   </a>
                   <a href="https://mars-coder.cn/" target="_blank" class="author-link">
                     <n-icon size="16">
-                      <Globe/>
+                      <Globe />
                     </n-icon>
                     <span>火星编程导航</span>
                   </a>
                   <n-popover trigger="hover" placement="top">
                     <template #trigger>
                       <span class="author-link">
-                        <n-icon size="16"><ChatbubbleOutline/></n-icon>
+                        <n-icon size="16"><ChatbubbleOutline /></n-icon>
                         <span>微信</span>
                       </span>
                     </template>
                     <div class="wechat-info">
                       <n-icon size="16" color="#07C160">
-                        <LogoWechat/>
+                        <LogoWechat />
                       </n-icon>
                       <span>Mars8377</span>
                     </div>
@@ -167,7 +179,7 @@
               </div>
             </div>
           </div>
-          <n-divider/>
+          <n-divider />
           <div class="project-info">
             <p class="project-desc">
               Mars Admin 是一个基于 Spring Boot 3 + Vue 3 的现代化后台管理系统，
@@ -176,19 +188,19 @@
             <div class="project-stats">
               <div class="project-stat-item">
                 <n-icon size="18" color="#F59E0B">
-                  <Star/>
+                  <Star />
                 </n-icon>
                 <span>开源免费</span>
               </div>
               <div class="project-stat-item">
                 <n-icon size="18" color="#10B981">
-                  <Refresh/>
+                  <Refresh />
                 </n-icon>
                 <span>持续更新</span>
               </div>
               <div class="project-stat-item">
                 <n-icon size="18" color="#3B82F6">
-                  <DocumentText/>
+                  <DocumentText />
                 </n-icon>
                 <span>文档完善</span>
               </div>
@@ -201,8 +213,8 @@
 </template>
 
 <script setup lang="ts">
-import {ref, onMounted, onUnmounted, markRaw} from 'vue'
-import {useRouter} from 'vue-router'
+import { ref, onMounted, onUnmounted, markRaw } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   PersonOutline,
   PeopleOutline,
@@ -223,28 +235,28 @@ import {
   SparklesOutline,
   CodeSlashOutline,
   CloudOutline,
-  ChatbubbleOutline
-} from '@vicons/ionicons5'
-import {useUserStore} from '@/stores/user'
-import {dashboardApi} from '@/api/system'
+  ChatbubbleOutline,
+} from '@vicons/ionicons5';
+import { useUserStore } from '@/stores/user';
+import { dashboardApi } from '@/api/system';
 
-const router = useRouter()
-const userStore = useUserStore()
+const router = useRouter();
+const userStore = useUserStore();
 
-const currentTime = ref('')
-const currentDate = ref('')
-const loading = ref(true)
+const currentTime = ref('');
+const currentDate = ref('');
+const loading = ref(true);
 
 // 获取问候语
 function getGreeting() {
-  const hour = new Date().getHours()
-  if (hour < 6) return '夜深了'
-  if (hour < 9) return '早上好'
-  if (hour < 12) return '上午好'
-  if (hour < 14) return '中午好'
-  if (hour < 18) return '下午好'
-  if (hour < 22) return '晚上好'
-  return '夜深了'
+  const hour = new Date().getHours();
+  if (hour < 6) return '夜深了';
+  if (hour < 9) return '早上好';
+  if (hour < 12) return '上午好';
+  if (hour < 14) return '中午好';
+  if (hour < 18) return '下午好';
+  if (hour < 22) return '晚上好';
+  return '夜深了';
 }
 
 // 轮播Banner数据
@@ -254,30 +266,30 @@ const banners = [
     subtitle: '现代化后台管理系统',
     bgColor: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
     icon: markRaw(RocketOutline),
-    iconColor: 'rgba(255,255,255,0.3)'
+    iconColor: 'rgba(255,255,255,0.3)',
   },
   {
     title: '技术栈',
     subtitle: 'Spring Boot 3 + Vue 3',
     bgColor: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
     icon: markRaw(CodeSlashOutline),
-    iconColor: 'rgba(255,255,255,0.3)'
+    iconColor: 'rgba(255,255,255,0.3)',
   },
   {
     title: '开源免费',
     subtitle: '持续更新 · 文档完善',
     bgColor: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
     icon: markRaw(SparklesOutline),
-    iconColor: 'rgba(255,255,255,0.3)'
+    iconColor: 'rgba(255,255,255,0.3)',
   },
   {
     title: '云端部署',
     subtitle: '支持 Docker 一键部署',
     bgColor: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
     icon: markRaw(CloudOutline),
-    iconColor: 'rgba(255,255,255,0.3)'
-  }
-]
+    iconColor: 'rgba(255,255,255,0.3)',
+  },
+];
 
 // 统计数据
 const stats = ref([
@@ -286,30 +298,30 @@ const stats = ref([
     value: 0,
     icon: markRaw(PersonOutline),
     color: '#111827',
-    bgColor: '#F3F4F6'
+    bgColor: '#F3F4F6',
   },
   {
     title: '角色数量',
     value: 0,
     icon: markRaw(PeopleOutline),
     color: '#059669',
-    bgColor: '#D1FAE5'
+    bgColor: '#D1FAE5',
   },
   {
     title: '菜单数量',
     value: 0,
     icon: markRaw(MenuOutline),
     color: '#2563EB',
-    bgColor: '#DBEAFE'
+    bgColor: '#DBEAFE',
   },
   {
     title: '权限数量',
     value: 0,
     icon: markRaw(ShieldCheckmarkOutline),
     color: '#D97706',
-    bgColor: '#FEF3C7'
-  }
-])
+    bgColor: '#FEF3C7',
+  },
+]);
 
 // 快捷入口
 const shortcuts = [
@@ -318,44 +330,44 @@ const shortcuts = [
     path: '/system/user',
     icon: markRaw(PersonOutline),
     color: '#111827',
-    bgColor: '#F3F4F6'
+    bgColor: '#F3F4F6',
   },
   {
     name: '角色管理',
     path: '/system/role',
     icon: markRaw(PeopleOutline),
     color: '#059669',
-    bgColor: '#D1FAE5'
+    bgColor: '#D1FAE5',
   },
   {
     name: '菜单管理',
     path: '/system/menu',
     icon: markRaw(MenuOutline),
     color: '#2563EB',
-    bgColor: '#DBEAFE'
+    bgColor: '#DBEAFE',
   },
   {
     name: '系统配置',
     path: '/system/config',
     icon: markRaw(SettingsOutline),
     color: '#7C3AED',
-    bgColor: '#EDE9FE'
+    bgColor: '#EDE9FE',
   },
   {
     name: '定时任务',
     path: '/monitor/job',
     icon: markRaw(TimerOutline),
     color: '#DC2626',
-    bgColor: '#FEE2E2'
+    bgColor: '#FEE2E2',
   },
   {
     name: '服务监控',
     path: '/monitor/server',
     icon: markRaw(ServerOutline),
     color: '#0891B2',
-    bgColor: '#CFFAFE'
-  }
-]
+    bgColor: '#CFFAFE',
+  },
+];
 
 // 更新日志
 const changelog = [
@@ -368,8 +380,8 @@ const changelog = [
       '导入模板支持角色和岗位字段',
       '新增用户多选导出功能',
       '新增用户批量删除功能',
-      '优化文件下载认证处理'
-    ]
+      '优化文件下载认证处理',
+    ],
   },
   {
     version: 'v1.0.3',
@@ -380,8 +392,8 @@ const changelog = [
       '优化系统配置页面按钮布局',
       '优化弹窗按钮主题色适配',
       '新增多种主题颜色选择',
-      '修复操作日志耗时统计问题'
-    ]
+      '修复操作日志耗时统计问题',
+    ],
   },
   {
     version: 'v1.0.2',
@@ -395,8 +407,8 @@ const changelog = [
       '修复 PDF 预览需要登录的问题',
       '支持大文件上传（最大 500MB）',
       '优化文件列表全选效果',
-      '文件管理新增拖拽上传提示'
-    ]
+      '文件管理新增拖拽上传提示',
+    ],
   },
   {
     version: 'v1.0.1',
@@ -408,8 +420,8 @@ const changelog = [
       '新增邮件配置及测试发送功能',
       '新增接口加密功能（全局/部分加密）',
       '新增 RSA 密钥自动生成功能',
-      '优化即时聊天页面暗黑模式适配'
-    ]
+      '优化即时聊天页面暗黑模式适配',
+    ],
   },
   {
     version: 'v1.0.0',
@@ -420,8 +432,8 @@ const changelog = [
       '新增推送服务策略工厂（极光/友盟/个推）',
       '新增短信/支付服务策略工厂',
       '优化登录页面（三种样式+滑块验证码）',
-      '完善系统配置分组管理'
-    ]
+      '完善系统配置分组管理',
+    ],
   },
   {
     version: 'v0.9.0',
@@ -431,8 +443,8 @@ const changelog = [
       '新增即时通讯功能（WebSocket私聊/群聊）',
       '完成字典管理和系统配置功能',
       '实现部门和岗位管理',
-      '完成定时任务管理功能'
-    ]
+      '完成定时任务管理功能',
+    ],
   },
   {
     version: 'v0.8.0',
@@ -443,49 +455,49 @@ const changelog = [
       '集成 Sa-Token 实现认证授权',
       '完成基础权限管理（用户、角色、菜单）',
       '实现登录日志和操作日志记录',
-      '添加系统监控功能'
-    ]
-  }
-]
+      '添加系统监控功能',
+    ],
+  },
+];
 
 // 加载统计数据
 async function loadStats() {
   try {
-    loading.value = true
-    const data = await dashboardApi.getStats()
-    stats.value[0].value = data.userCount
-    stats.value[1].value = data.roleCount
-    stats.value[2].value = data.menuCount
-    stats.value[3].value = data.permissionCount
+    loading.value = true;
+    const data = await dashboardApi.getStats();
+    stats.value[0].value = data.userCount;
+    stats.value[1].value = data.roleCount;
+    stats.value[2].value = data.menuCount;
+    stats.value[3].value = data.permissionCount;
   } catch (error) {
-    console.error('加载统计数据失败', error)
+    console.error('加载统计数据失败', error);
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 // 更新时间
 function updateTime() {
-  const now = new Date()
-  currentTime.value = now.toLocaleTimeString('zh-CN', {hour12: false})
+  const now = new Date();
+  currentTime.value = now.toLocaleTimeString('zh-CN', { hour12: false });
   currentDate.value = now.toLocaleDateString('zh-CN', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
-    weekday: 'long'
-  })
+    weekday: 'long',
+  });
 }
 
-let timer: number
+let timer: number;
 onMounted(() => {
-  updateTime()
-  timer = window.setInterval(updateTime, 1000)
-  loadStats()
-})
+  updateTime();
+  timer = window.setInterval(updateTime, 1000);
+  loadStats();
+});
 
 onUnmounted(() => {
-  clearInterval(timer)
-})
+  clearInterval(timer);
+});
 </script>
 
 <style lang="scss" scoped>
@@ -526,7 +538,7 @@ onUnmounted(() => {
 
 .welcome-desc {
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
   margin: 0;
 }
 
@@ -546,7 +558,7 @@ onUnmounted(() => {
 
 .date-display {
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
 }
 
 // 轮播Banner
@@ -663,7 +675,7 @@ onUnmounted(() => {
 
 .stat-title {
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
   margin-top: 4px;
 }
 
@@ -691,7 +703,7 @@ onUnmounted(() => {
   transition: all 0.2s;
 
   &:hover {
-    background: #F3F4F6;
+    background: #f3f4f6;
   }
 }
 
@@ -724,7 +736,7 @@ onUnmounted(() => {
   margin: 0;
   padding-left: 16px;
   font-size: 13px;
-  color: #6B7280;
+  color: #6b7280;
 
   li {
     margin-bottom: 4px;
@@ -775,7 +787,7 @@ onUnmounted(() => {
 
 .author-desc {
   font-size: 14px;
-  color: #6B7280;
+  color: #6b7280;
   margin: 0 0 12px 0;
   line-height: 1.5;
 }
@@ -817,7 +829,7 @@ onUnmounted(() => {
 
 .project-desc {
   font-size: 13px;
-  color: #6B7280;
+  color: #6b7280;
   margin: 0 0 12px 0;
   line-height: 1.6;
 }
@@ -895,5 +907,4 @@ onUnmounted(() => {
     flex-wrap: wrap;
   }
 }
-
 </style>

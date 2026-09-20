@@ -19,11 +19,15 @@
           <n-form-item>
             <n-space>
               <n-button type="primary" @click="handleSearch">
-                <template #icon><n-icon><SearchOutline /></n-icon></template>
+                <template #icon
+                  ><n-icon><SearchOutline /></n-icon
+                ></template>
                 搜索
               </n-button>
               <n-button @click="handleReset">
-                <template #icon><n-icon><RefreshOutline /></n-icon></template>
+                <template #icon
+                  ><n-icon><RefreshOutline /></n-icon
+                ></template>
                 重置
               </n-button>
             </n-space>
@@ -34,7 +38,9 @@
       <!-- 工具栏 -->
       <div class="table-toolbar">
         <n-button v-if="hasPermission('sys:role:add')" type="primary" @click="handleAdd">
-          <template #icon><n-icon><AddOutline /></n-icon></template>
+          <template #icon
+            ><n-icon><AddOutline /></n-icon
+          ></template>
           新增角色
         </n-button>
       </div>
@@ -143,30 +149,40 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, h, onMounted } from 'vue'
-import { NButton, NTag, NSpace, useMessage, useDialog, type DataTableColumns, type FormInst, type FormRules, type TreeOption } from 'naive-ui'
-import { SearchOutline, RefreshOutline, AddOutline } from '@vicons/ionicons5'
-import { roleApi, menuApi, deptApi, type SysRole, type SysMenu, type SysDept } from '@/api/system'
-import { useUserStore } from '@/stores/user'
+import { ref, reactive, h, onMounted } from 'vue';
+import {
+  NButton,
+  NTag,
+  NSpace,
+  useMessage,
+  useDialog,
+  type DataTableColumns,
+  type FormInst,
+  type FormRules,
+  type TreeOption,
+} from 'naive-ui';
+import { SearchOutline, RefreshOutline, AddOutline } from '@vicons/ionicons5';
+import { roleApi, menuApi, deptApi, type SysRole, type SysMenu, type SysDept } from '@/api/system';
+import { useUserStore } from '@/stores/user';
 
-const message = useMessage()
-const dialog = useDialog()
-const userStore = useUserStore()
+const message = useMessage();
+const dialog = useDialog();
+const userStore = useUserStore();
 
 // 权限检查
-const hasPermission = (permission: string) => userStore.hasPermission(permission)
+const hasPermission = (permission: string) => userStore.hasPermission(permission);
 
 // 搜索表单
 const searchForm = reactive({
   name: '',
-  status: null as number | null
-})
+  status: null as number | null,
+});
 
 // 状态选项
 const statusOptions = [
   { label: '启用', value: 1 },
-  { label: '禁用', value: 0 }
-]
+  { label: '禁用', value: 0 },
+];
 
 // 数据范围选项
 const dataScopeOptions = [
@@ -174,27 +190,27 @@ const dataScopeOptions = [
   { label: '自定数据权限', value: 2 },
   { label: '本部门数据权限', value: 3 },
   { label: '本部门及以下数据权限', value: 4 },
-  { label: '仅本人数据权限', value: 5 }
-]
+  { label: '仅本人数据权限', value: 5 },
+];
 
 // 表格数据
-const tableData = ref<SysRole[]>([])
-const loading = ref(false)
+const tableData = ref<SysRole[]>([]);
+const loading = ref(false);
 const pagination = reactive({
   page: 1,
   pageSize: 10,
   itemCount: 0,
   showSizePicker: true,
-  pageSizes: [10, 20, 50]
-})
+  pageSizes: [10, 20, 50],
+});
 
 // 菜单树
-const menuTreeData = ref<TreeOption[]>([])
-const menuIds = ref<number[]>([])
+const menuTreeData = ref<TreeOption[]>([]);
+const menuIds = ref<number[]>([]);
 
 // 部门树
-const deptTreeData = ref<TreeOption[]>([])
-const deptIds = ref<number[]>([])
+const deptTreeData = ref<TreeOption[]>([]);
+const deptIds = ref<number[]>([]);
 
 // 表格列
 const columns: DataTableColumns<SysRole> = [
@@ -211,10 +227,10 @@ const columns: DataTableColumns<SysRole> = [
         NTag,
         { type: row.status === 1 ? 'success' : 'error', size: 'small' },
         { default: () => (row.status === 1 ? '启用' : '禁用') }
-      )
-    }
+      );
+    },
   },
-  { title: '备注', key: 'remark',width: 180, ellipsis: { tooltip: true } },
+  { title: '备注', key: 'remark', width: 180, ellipsis: { tooltip: true } },
   { title: '创建时间', key: 'createTime', width: 180 },
   {
     title: '操作',
@@ -222,23 +238,31 @@ const columns: DataTableColumns<SysRole> = [
     width: 150,
     fixed: 'right',
     render(row) {
-      const buttons = []
+      const buttons = [];
       if (hasPermission('sys:role:edit')) {
-        buttons.push(h(NButton, { size: 'small', onClick: () => handleEdit(row) }, { default: () => '编辑' }))
+        buttons.push(
+          h(NButton, { size: 'small', onClick: () => handleEdit(row) }, { default: () => '编辑' })
+        );
       }
       if (hasPermission('sys:role:delete')) {
-        buttons.push(h(NButton, { size: 'small', type: 'error', onClick: () => handleDelete(row) }, { default: () => '删除' }))
+        buttons.push(
+          h(
+            NButton,
+            { size: 'small', type: 'error', onClick: () => handleDelete(row) },
+            { default: () => '删除' }
+          )
+        );
       }
-      return buttons.length > 0 ? h(NSpace, null, { default: () => buttons }) : '-'
-    }
-  }
-]
+      return buttons.length > 0 ? h(NSpace, null, { default: () => buttons }) : '-';
+    },
+  },
+];
 
 // 弹窗
-const modalVisible = ref(false)
-const modalTitle = ref('新增角色')
-const formRef = ref<FormInst | null>(null)
-const submitLoading = ref(false)
+const modalVisible = ref(false);
+const modalTitle = ref('新增角色');
+const formRef = ref<FormInst | null>(null);
+const submitLoading = ref(false);
 
 const formData = reactive<SysRole>({
   id: undefined,
@@ -246,21 +270,21 @@ const formData = reactive<SysRole>({
   code: '',
   sort: 0,
   status: 1,
-  remark: ''
-})
+  remark: '',
+});
 
 const rules: FormRules = {
   name: [{ required: true, message: '请输入角色名称', trigger: 'blur' }],
-  code: [{ required: true, message: '请输入角色编码', trigger: 'blur' }]
-}
+  code: [{ required: true, message: '请输入角色编码', trigger: 'blur' }],
+};
 
 // 转换菜单为树结构
 function convertMenuToTree(menus: SysMenu[]): TreeOption[] {
   return menus.map(menu => ({
     key: menu.id,
     label: menu.name,
-    children: menu.children ? convertMenuToTree(menu.children) : undefined
-  }))
+    children: menu.children ? convertMenuToTree(menu.children) : undefined,
+  }));
 }
 
 // 转换部门为树结构
@@ -268,34 +292,34 @@ function convertDeptToTree(depts: SysDept[]): TreeOption[] {
   return depts.map(dept => ({
     key: dept.id,
     label: dept.deptName,
-    children: dept.children ? convertDeptToTree(dept.children) : undefined
-  }))
+    children: dept.children ? convertDeptToTree(dept.children) : undefined,
+  }));
 }
 
 // 加载数据
 async function loadData() {
-  loading.value = true
+  loading.value = true;
   try {
     const res = await roleApi.page({
       page: pagination.page,
       pageSize: pagination.pageSize,
       name: searchForm.name || undefined,
-      status: searchForm.status ?? undefined
-    })
-    tableData.value = res.list
-    pagination.itemCount = res.total
+      status: searchForm.status ?? undefined,
+    });
+    tableData.value = res.list;
+    pagination.itemCount = res.total;
   } catch (error) {
     // 错误已在拦截器处理
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 // 加载菜单树
 async function loadMenuTree() {
   try {
-    const menus = await menuApi.tree()
-    menuTreeData.value = convertMenuToTree(menus)
+    const menus = await menuApi.tree();
+    menuTreeData.value = convertMenuToTree(menus);
   } catch (error) {
     // 错误已在拦截器处理
   }
@@ -304,8 +328,8 @@ async function loadMenuTree() {
 // 加载部门树
 async function loadDeptTree() {
   try {
-    const depts = await deptApi.tree()
-    deptTreeData.value = convertDeptToTree(depts)
+    const depts = await deptApi.tree();
+    deptTreeData.value = convertDeptToTree(depts);
   } catch (error) {
     // 错误已在拦截器处理
   }
@@ -313,48 +337,48 @@ async function loadDeptTree() {
 
 // 搜索
 function handleSearch() {
-  pagination.page = 1
-  loadData()
+  pagination.page = 1;
+  loadData();
 }
 
 // 重置
 function handleReset() {
-  searchForm.name = ''
-  searchForm.status = null
-  handleSearch()
+  searchForm.name = '';
+  searchForm.status = null;
+  handleSearch();
 }
 
 // 分页
 function handlePageChange(page: number) {
-  pagination.page = page
-  loadData()
+  pagination.page = page;
+  loadData();
 }
 
 function handlePageSizeChange(pageSize: number) {
-  pagination.pageSize = pageSize
-  pagination.page = 1
-  loadData()
+  pagination.pageSize = pageSize;
+  pagination.page = 1;
+  loadData();
 }
 
 // 菜单选择 - 同时记录半选的父节点
-const halfCheckedKeys = ref<number[]>([])
+const halfCheckedKeys = ref<number[]>([]);
 
 function handleMenuCheck(keys: number[]) {
-  menuIds.value = keys
+  menuIds.value = keys;
 }
 
 function handleIndeterminateChange(keys: number[]) {
-  halfCheckedKeys.value = keys
+  halfCheckedKeys.value = keys;
 }
 
 // 部门选择
 function handleDeptCheck(keys: number[]) {
-  deptIds.value = keys
+  deptIds.value = keys;
 }
 
 // 新增
 function handleAdd() {
-  modalTitle.value = '新增角色'
+  modalTitle.value = '新增角色';
   Object.assign(formData, {
     id: undefined,
     name: '',
@@ -362,41 +386,41 @@ function handleAdd() {
     sort: 0,
     status: 1,
     dataScope: 1,
-    remark: ''
-  })
-  menuIds.value = []
-  deptIds.value = []
-  modalVisible.value = true
+    remark: '',
+  });
+  menuIds.value = [];
+  deptIds.value = [];
+  modalVisible.value = true;
 }
 
 // 获取所有叶子节点ID
 function getLeafNodeIds(nodes: TreeOption[]): number[] {
-  const leafIds: number[] = []
+  const leafIds: number[] = [];
   function traverse(items: TreeOption[]) {
     for (const item of items) {
       if (item.children && item.children.length > 0) {
-        traverse(item.children)
+        traverse(item.children);
       } else {
-        leafIds.push(item.key as number)
+        leafIds.push(item.key as number);
       }
     }
   }
-  traverse(nodes)
-  return leafIds
+  traverse(nodes);
+  return leafIds;
 }
 
 // 编辑
 async function handleEdit(row: SysRole) {
-  modalTitle.value = '编辑角色'
+  modalTitle.value = '编辑角色';
   try {
-    const res = await roleApi.detail(row.id!)
-    Object.assign(formData, res.role)
+    const res = await roleApi.detail(row.id!);
+    Object.assign(formData, res.role);
     // 只选中叶子节点，父节点会自动计算半选状态
-    const leafIds = getLeafNodeIds(menuTreeData.value)
-    menuIds.value = res.menuIds.filter((id: number) => leafIds.includes(id))
+    const leafIds = getLeafNodeIds(menuTreeData.value);
+    menuIds.value = res.menuIds.filter((id: number) => leafIds.includes(id));
     // 部门回显
-    deptIds.value = res.deptIds || []
-    modalVisible.value = true
+    deptIds.value = res.deptIds || [];
+    modalVisible.value = true;
   } catch (error) {
     // 错误已在拦截器处理
   }
@@ -405,32 +429,32 @@ async function handleEdit(row: SysRole) {
 // 提交
 async function handleSubmit() {
   try {
-    await formRef.value?.validate()
-    submitLoading.value = true
+    await formRef.value?.validate();
+    submitLoading.value = true;
 
     // 合并选中的节点和半选的父节点
-    const allMenuIds = [...new Set([...menuIds.value, ...halfCheckedKeys.value])]
+    const allMenuIds = [...new Set([...menuIds.value, ...halfCheckedKeys.value])];
 
     const data = {
       role: { ...formData },
       menuIds: allMenuIds,
-      deptIds: formData.dataScope === 2 ? deptIds.value : []
-    }
+      deptIds: formData.dataScope === 2 ? deptIds.value : [],
+    };
 
     if (formData.id) {
-      await roleApi.update(data)
-      message.success('更新成功')
+      await roleApi.update(data);
+      message.success('更新成功');
     } else {
-      await roleApi.create(data)
-      message.success('创建成功')
+      await roleApi.create(data);
+      message.success('创建成功');
     }
 
-    modalVisible.value = false
-    loadData()
+    modalVisible.value = false;
+    loadData();
   } catch (error) {
     // 错误已在拦截器处理
   } finally {
-    submitLoading.value = false
+    submitLoading.value = false;
   }
 }
 
@@ -443,21 +467,21 @@ function handleDelete(row: SysRole) {
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
-        await roleApi.delete(row.id!)
-        message.success('删除成功')
-        loadData()
+        await roleApi.delete(row.id!);
+        message.success('删除成功');
+        loadData();
       } catch (error) {
         // 错误已在拦截器处理
       }
-    }
-  })
+    },
+  });
 }
 
 onMounted(() => {
-  loadData()
-  loadMenuTree()
-  loadDeptTree()
-})
+  loadData();
+  loadMenuTree();
+  loadDeptTree();
+});
 </script>
 
 <style lang="scss" scoped>
@@ -465,13 +489,12 @@ onMounted(() => {
   width: 100%;
   max-height: 300px;
   overflow-y: auto;
-  border: 1px solid #E5E7EB;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   padding: 12px;
 }
 
-.page-layout{
+.page-layout {
   height: calc(100vh - 160px);
 }
-
 </style>
