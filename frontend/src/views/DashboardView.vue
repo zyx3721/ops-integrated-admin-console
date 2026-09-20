@@ -607,32 +607,7 @@ const defaultAdOrgUnit = AD_ORG_UNIT_VALUES.includes('CLHD')
   : (AD_ORG_UNIT_VALUES[0] ?? '');
 const printSectionOptions = PRINT_SECTION_VALUES.map(value => ({ label: value, value }));
 const vpnSectionFallbackOptions = VPN_SECTION_VALUES.map(value => ({ label: value, value }));
-const VPN_SECTIONS_CACHE_KEY_PREFIX = 'ops_vpn_sections:';
-
-function vpnSectionsCacheKey(): string {
-  return auth.token ? `${VPN_SECTIONS_CACHE_KEY_PREFIX}${auth.token}` : '';
-}
-
-function readVpnSectionsCache(): string[] {
-  const key = vpnSectionsCacheKey();
-  if (!key) return [];
-  try {
-    const parsed = JSON.parse(sessionStorage.getItem(key) || '[]');
-    return Array.isArray(parsed) ? parsed.map(one => String(one).trim()).filter(Boolean) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeVpnSectionsCache(sections: string[]) {
-  const key = vpnSectionsCacheKey();
-  if (key) sessionStorage.setItem(key, JSON.stringify(sections));
-}
-
-function clearVpnSectionsCache() {
-  const key = vpnSectionsCacheKey();
-  if (key) sessionStorage.removeItem(key);
-}
+const vpnSectionsLoaded = ref(false);
 const credentialTypeTitleMap: Record<string, string> = {
   ad: 'AD',
   print: '旧打印',
@@ -1038,11 +1013,7 @@ function applyVpnSectionOptions(sections: string[]) {
 }
 
 async function loadVpnSections() {
-  const cached = readVpnSectionsCache();
-  if (cached.length) {
-    applyVpnSectionOptions(cached);
-    return;
-  }
+  if (vpnSectionsLoaded.value) return;
   const res = await apiRequest('/api/projects/vpn/operate', 'POST', {
     action: 'get_sections',
     params: {},
@@ -1054,7 +1025,7 @@ async function loadVpnSections() {
     throw new Error('所属父组列表为空');
   }
   applyVpnSectionOptions(sections);
-  writeVpnSectionsCache(sections);
+  vpnSectionsLoaded.value = true;
 }
 
 function applyPrintNewMeta(deptOptions: { display: string; seq_name: string }[], roles: { id: string; title: string }[]) {
@@ -1673,7 +1644,7 @@ async function reloginProjectsSilently() {
       if (item?.ok) {
         auth.markProjectLoaded(key);
         if (key === 'vpn') {
-          clearVpnSectionsCache();
+          vpnSectionsLoaded.value = false;
         }
         if (key === 'print_new') {
           printNewMetaLoaded.value = false;
@@ -1726,7 +1697,7 @@ async function saveCredential(item: any) {
     });
     auth.resetProjectLoaded(item.project_type);
     if (item.project_type === 'vpn') {
-      clearVpnSectionsCache();
+      vpnSectionsLoaded.value = false;
     }
     if (item.project_type === 'print_new') {
       printNewMetaLoaded.value = false;
@@ -2194,7 +2165,6 @@ function logout() {
     window.clearInterval(cacheCountdownTimer);
     cacheCountdownTimer = null;
   }
-  clearVpnSectionsCache();
   if (token) {
     fetch(`${auth.apiBase}/api/auth/logout`, {
       method: 'POST',
