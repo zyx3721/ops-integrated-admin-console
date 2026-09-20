@@ -146,67 +146,6 @@ var vpnGroupRegex = regexp.MustCompile(`group\s+(\S+)\^`)
 var vpnMailRegex = regexp.MustCompile(`mail\s+(\S+)`)
 var vpnInvalidRegex = regexp.MustCompile(`invalid\s+(\S+)`)
 
-var vpnSectionAll = []string{
-	"default^root",
-	"数金总部^root",
-	"数据总部^root",
-	"长亮控股^root",
-	"长亮合度^root",
-	"长亮金服^root",
-	"长亮智能^root",
-	"Manager^root",
-	"temp^root",
-	"长亮科技^root",
-	"共享服务中心^长亮科技^root",
-	"集团解决方案部^长亮科技^root",
-	"人力资源中心^长亮科技^root",
-	"信息服务中心^长亮科技^root",
-	"财务中心^长亮科技^root",
-	"运营中心^长亮科技^root",
-	"咨询业务中心^长亮科技^root",
-	"集团产品发展部^长亮科技^root",
-	"干部部^长亮科技^root",
-	"北京运营中心^长亮科技^root",
-	"市场部^长亮科技^root",
-	"董事会^长亮科技^root",
-	"集团总裁办^长亮科技^root",
-	"总裁办公室^长亮科技^root",
-	"研发中心^长亮科技^root",
-	"销售总部^长亮科技^root",
-	"内部审计部^长亮科技^root",
-	"公共关系部^长亮科技^root",
-	"战略规划部^长亮科技^root",
-	"健康督导办公室^长亮科技^root",
-	"税务部^长亮科技^root",
-	"集团项目管理部^长亮科技^root",
-	"研发体系^长亮科技^root",
-	"董事会办公室^长亮科技^root",
-	"战略发展部^长亮科技^root",
-	"浙农信项目^root",
-}
-
-var vpnSectionSet = func() map[string]struct{} {
-	m := make(map[string]struct{}, len(vpnSectionAll))
-	for _, one := range vpnSectionAll {
-		m[one] = struct{}{}
-	}
-	return m
-}()
-
-func vpnNormalizeSectionWith(sectionSet map[string]struct{}, section string) string {
-	sec := strings.TrimSpace(section)
-	if sec == "" {
-		return "default^root"
-	}
-	if _, ok := sectionSet[sec]; ok {
-		return sec
-	}
-	if _, ok := sectionSet[sec+"^root"]; ok {
-		return sec + "^root"
-	}
-	return "default^root"
-}
-
 func vpnStatusToInvalid(status string) string {
 	switch strings.TrimSpace(strings.ToLower(status)) {
 	case "enabled", "enable", "no":
@@ -276,20 +215,13 @@ func vpnFetchSections(client *ssh.Client) ([]string, error) {
 	return sections, nil
 }
 
-func vpnFetchSectionSet(client *ssh.Client) map[string]struct{} {
-	sections, err := vpnFetchSections(client)
-	if err != nil {
-		return vpnSectionSet
-	}
-	set := make(map[string]struct{}, len(sections))
-	for _, one := range sections {
-		set[one] = struct{}{}
-	}
-	return set
-}
-
 func vpnGetSections(client *ssh.Client, p map[string]interface{}) projectResult {
-	sections, err := vpnFetchSections(client)
+	tmpCli, err := vpnLoginFromParams(p, runtimeCfg.VPNSshAddr)
+	if err != nil {
+		return projectResult{OK: false, Message: "获取所属父组失败", Error: err.Error()}
+	}
+	defer tmpCli.Close()
+	sections, err := vpnFetchSections(tmpCli)
 	if err != nil {
 		return projectResult{OK: false, Message: "获取所属父组失败", Error: err.Error()}
 	}
@@ -451,7 +383,10 @@ func vpnOperate(client *ssh.Client, action string, p map[string]interface{}) pro
 
 func vpnAddUser(client *ssh.Client, p map[string]interface{}) projectResult {
 	n := strings.TrimSpace(toString(p["vpn_user"]))
-	sec := vpnNormalizeSectionWith(vpnFetchSectionSet(client), toString(p["section"]))
+	sec := strings.TrimSpace(toString(p["section"]))
+	if sec == "" {
+		sec = "default^root"
+	}
 	pwd := strings.TrimSpace(toString(p["passwd"]))
 	desc := strings.TrimSpace(toString(p["description"]))
 	mail := strings.TrimSpace(toString(p["mail"]))

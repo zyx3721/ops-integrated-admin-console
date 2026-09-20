@@ -643,7 +643,7 @@ systemctl reload nginx
 
 ### 8.3.4 VPN 管理（`project_type = vpn`）
 
-- `add_user`：新增用户（所属父组基于 show-tree 动态校验，未知组回退 `default^root`）
+- `add_user`：新增用户（所属父组直接使用前端下拉选择的动态值，空值回退 `default^root`）
 - `search_user`：查询用户
 - `modify_password`：修改密码
 - `modify_status`：修改状态

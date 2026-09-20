@@ -87,23 +87,3 @@ func TestVpnExtractJSONObject(t *testing.T) {
 		t.Fatal("expected empty result for output without json")
 	}
 }
-
-func TestVpnNormalizeSectionWith(t *testing.T) {
-	set := map[string]struct{}{
-		"default^root":    {},
-		"长亮科技^root":      {},
-		"运营中心^长亮科技^root": {},
-	}
-	if got := vpnNormalizeSectionWith(set, "长亮科技"); got != "长亮科技^root" {
-		t.Fatalf("got %s", got)
-	}
-	if got := vpnNormalizeSectionWith(set, "长亮科技^root"); got != "长亮科技^root" {
-		t.Fatalf("got %s", got)
-	}
-	if got := vpnNormalizeSectionWith(set, ""); got != "default^root" {
-		t.Fatalf("got %s", got)
-	}
-	if got := vpnNormalizeSectionWith(set, "不存在组"); got != "default^root" {
-		t.Fatalf("got %s", got)
-	}
-}
