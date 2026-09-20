@@ -462,7 +462,6 @@ import {
   PRINT_NEW_SEARCH_KEY_OPTIONS,
   PRINT_NEW_STATUS_OPTIONS,
 } from '@/config/printNew';
-import { VPN_SECTION_VALUES } from '@/config/vpn';
 
 type FieldPhase = 'query' | 'edit' | 'all';
 type Field = {
@@ -606,7 +605,6 @@ const defaultAdOrgUnit = AD_ORG_UNIT_VALUES.includes('CLHD')
   ? 'CLHD'
   : (AD_ORG_UNIT_VALUES[0] ?? '');
 const printSectionOptions = PRINT_SECTION_VALUES.map(value => ({ label: value, value }));
-const vpnSectionFallbackOptions = VPN_SECTION_VALUES.map(value => ({ label: value, value }));
 const vpnSectionsLoaded = ref(false);
 const credentialTypeTitleMap: Record<string, string> = {
   ad: 'AD',
@@ -894,7 +892,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
         p('passwd', '新密码', { masked: false, randomButton: true }),
         t('description', '描述', { required: true }),
         t('mail', '邮箱', { required: true }),
-        sel('section', '所属父组', vpnSectionFallbackOptions, {
+        sel('section', '所属父组', [], {
           required: true,
           placeholder: '请选择所属父组',
         }),
@@ -908,7 +906,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
           { required: true }
         ),
       ],
-      { status: 'enabled', section: 'default^root' }
+      { status: 'enabled' }
     ),
     form('查询用户', 'search_user', [t('search_description', '描述', { required: true })]),
     form('修改密码', 'modify_password', [
@@ -2126,7 +2124,7 @@ async function onMenuSelect(key: string) {
     initVpnAddUserDefaults();
     initVpnModifyPasswordDefaults();
     loadVpnSections().catch(() => {
-      message.warning('VPN所属父组动态获取失败，已使用内置列表');
+      message.error('VPN所属父组动态获取失败');
     });
   }
   if (key === 'print') {
