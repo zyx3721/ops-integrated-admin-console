@@ -58,16 +58,26 @@
                 <n-card :title="credentialTitle(item.project_type)" size="small">
                   <n-form>
                     <n-form-item label="账号">
-                      <n-input v-model:value="item.account" />
+                      <n-input
+                        v-model:value="item.account"
+                        :disabled="item.project_type === 'print'"
+                      />
                     </n-form-item>
                     <n-form-item label="密码">
                       <n-input
                         v-model:value="item.password"
                         type="password"
                         show-password-on="click"
+                        :disabled="item.project_type === 'print'"
                       />
                     </n-form-item>
-                    <n-button type="primary" block @click="saveCredential(item)">确认</n-button>
+                    <n-button
+                      type="primary"
+                      block
+                      :disabled="item.project_type === 'print'"
+                      @click="saveCredential(item)"
+                      >确认</n-button
+                    >
                   </n-form>
                 </n-card>
               </n-grid-item>
@@ -201,13 +211,17 @@
                           />
                         </n-form-item>
 
-                        <template v-if="isPrintModifyForm(currentProjectForm)">
+                        <template v-if="isPrintModifyForm(currentProjectForm) || isPrintNewModifyForm(currentProjectForm)">
                           <n-button
-                            v-if="!isPrintModifyEditMode(currentProjectForm)"
+                            v-if="!isModifyEditMode(currentProjectForm)"
                             type="primary"
                             block
                             :loading="currentProjectForm.loading"
-                            @click="confirmPrintModify(currentProjectForm)"
+                            @click="
+                              isPrintNewModifyForm(currentProjectForm)
+                                ? confirmPrintNewModify(currentProjectForm)
+                                : confirmPrintModify(currentProjectForm)
+                            "
                           >
                             确认
                           </n-button>
@@ -220,7 +234,13 @@
                             >
                               执行
                             </n-button>
-                            <n-button block @click="backPrintModify(currentProjectForm)"
+                            <n-button
+                              block
+                              @click="
+                                isPrintNewModifyForm(currentProjectForm)
+                                  ? backPrintNewModify(currentProjectForm)
+                                  : backPrintModify(currentProjectForm)
+                              "
                               >返回</n-button
                             >
                           </div>
@@ -436,6 +456,12 @@ import {
   PRINT_SECTION_VALUES,
   PRINT_STATUS_OPTIONS,
 } from '@/config/print';
+import {
+  PRINT_NEW_GENDER_OPTIONS_ADD,
+  PRINT_NEW_GENDER_OPTIONS_MODIFY,
+  PRINT_NEW_SEARCH_KEY_OPTIONS,
+  PRINT_NEW_STATUS_OPTIONS,
+} from '@/config/printNew';
 import { VPN_SECTION_VALUES } from '@/config/vpn';
 
 type FieldPhase = 'query' | 'edit' | 'all';
@@ -513,11 +539,13 @@ const projectFieldFocused = ref(false);
 const selectedAction = reactive<Record<string, string>>({
   ad: '',
   print: '',
+  print_new: '',
   vpn: '',
 });
 const projectSessionStates = reactive<Record<string, ProjectSessionSnapshot>>({
   ad: { state: 'idle', label: '未登录', updatedAt: '' },
   print: { state: 'idle', label: '未登录', updatedAt: '' },
+  print_new: { state: 'idle', label: '未登录', updatedAt: '' },
   vpn: { state: 'idle', label: '未登录', updatedAt: '' },
 });
 const projectSessionLogs = ref<ProjectSessionLog[]>([]);
@@ -526,7 +554,8 @@ let projectSessionLogSeq = 0;
 const menuOptions = [
   { label: '项目凭据', key: 'config' },
   { label: 'AD管理', key: 'ad' },
-  { label: '打印管理', key: 'print' },
+  { label: '新打印管理', key: 'print_new' },
+  { label: '旧打印管理', key: 'print', disabled: true },
   { label: 'VPN管理', key: 'vpn' },
   { label: '操作日志', key: 'logs' },
 ];
@@ -546,8 +575,14 @@ const viewMetaMap: Record<string, { kicker: string; title: string; desc: string;
   },
   print: {
     kicker: 'PRINT HUB',
-    title: '打印权限管理',
-    desc: '管理打印用户信息、角色权限与账户维护操作。',
+    title: '旧打印权限管理',
+    desc: '旧打印系统入口已停用，历史功能保留但不再开放操作。',
+    tag: '打印系统',
+  },
+  print_new: {
+    kicker: 'CPMS PRINT',
+    title: '新打印用户管理',
+    desc: '管理新打印系统的用户信息、部门角色与账户维护操作。',
     tag: '打印系统',
   },
   vpn: {
@@ -574,9 +609,18 @@ const printSectionOptions = PRINT_SECTION_VALUES.map(value => ({ label: value, v
 const vpnSectionOptions = VPN_SECTION_VALUES.map(value => ({ label: value, value }));
 const credentialTypeTitleMap: Record<string, string> = {
   ad: 'AD',
-  print: '打印',
+  print: '旧打印',
+  print_new: '新打印',
   vpn: 'VPN',
   vpn_firewall: '防火墙',
+};
+
+const credentialTypeOrderMap: Record<string, number> = {
+  ad: 0,
+  print_new: 1,
+  vpn: 2,
+  vpn_firewall: 3,
+  print: 4,
 };
 
 function credentialTitle(projectType: string): string {
@@ -628,6 +672,7 @@ function pushProjectSessionLog(project: string, state: ProjectSessionStateKey, t
 function resetProjectSessionVisuals() {
   projectSessionStates.ad = { state: 'idle', label: '未登录', updatedAt: '' };
   projectSessionStates.print = { state: 'idle', label: '未登录', updatedAt: '' };
+  projectSessionStates.print_new = { state: 'idle', label: '未登录', updatedAt: '' };
   projectSessionStates.vpn = { state: 'idle', label: '未登录', updatedAt: '' };
   projectSessionLogs.value = [];
 }
@@ -773,6 +818,72 @@ const formMap = reactive<Record<string, ActionForm[]>>({
       { search_key: 'fullname' }
     ),
   ],
+  print_new: [
+    form(
+      '新增用户',
+      'add_user',
+      [
+        t('name', '用户名', { required: true }),
+        t('fullname', '姓名', { required: true }),
+        sel('sex', '性别', PRINT_NEW_GENDER_OPTIONS_ADD, { required: true, placeholder: '请选择性别' }),
+        t('email', '邮箱', { placeholder: '邮箱可为空' }),
+        sel('section', '所属部门', [], { required: true, placeholder: '请选择部门' }),
+      ],
+      { name: '', fullname: '', sex: '', email: '', section: '' }
+    ),
+    form(
+      '查询用户',
+      'search_user',
+      [
+        sel('search_key', '查询字段', PRINT_NEW_SEARCH_KEY_OPTIONS, { required: true }),
+        t('search_content', '查询值', { required: true }),
+      ],
+      { search_key: 'userName' }
+    ),
+    form(
+      '重置密码',
+      'reset_password',
+      [
+        sel('search_key', '查询字段', PRINT_NEW_SEARCH_KEY_OPTIONS, { required: true }),
+        t('search_content', '查询值', { required: true }),
+      ],
+      { search_key: 'userName' }
+    ),
+    form(
+      '修改用户',
+      'modify_user',
+      [
+        sel('search_key', '查询字段', PRINT_NEW_SEARCH_KEY_OPTIONS, { required: true, phase: 'query' }),
+        t('search_content', '查询值', { required: true, phase: 'query' }),
+        t('name', '用户名', { required: true, readonly: true, phase: 'edit' }),
+        t('fullname', '姓名', { required: true, phase: 'edit' }),
+        sel('sex', '性别', PRINT_NEW_GENDER_OPTIONS_MODIFY, { required: true, phase: 'edit' }),
+        sel('status', '状态', PRINT_NEW_STATUS_OPTIONS, { required: true, phase: 'edit' }),
+        t('email', '邮箱', { phase: 'edit', placeholder: '邮箱可为空' }),
+        sel('section', '所属部门', [], {
+          required: true,
+          phase: 'edit',
+          placeholder: '请选择部门',
+        }),
+        sel('roles', '角色', [], {
+          required: true,
+          phase: 'edit',
+          multiple: true,
+          placeholder: '请选择角色',
+        }),
+      ],
+      { search_key: 'userName', status: 'enabled', roles: [], __mode: 'query' }
+    ),
+    form(
+      '删除用户',
+      'delete_user',
+      [
+        sel('search_key', '查询字段', PRINT_NEW_SEARCH_KEY_OPTIONS, { required: true }),
+        t('search_content', '查询值', { required: true }),
+      ],
+      { search_key: 'userName' }
+    ),
+  ],
   vpn: [
     form(
       '新增用户',
@@ -831,7 +942,9 @@ const formMap = reactive<Record<string, ActionForm[]>>({
     ),
   ],
 });
-const isProjectView = computed(() => ['ad', 'print', 'vpn'].includes(activeView.value));
+const isProjectView = computed(() =>
+  ['ad', 'print', 'print_new', 'vpn'].includes(activeView.value)
+);
 
 const currentProjectForms = computed(() => {
   if (!isProjectView.value) return [];
@@ -878,20 +991,69 @@ const adModifyNameForm = computed(() => formMap.ad.find(x => x.action === 'modif
 const vpnAddUserForm = computed(() => formMap.vpn.find(x => x.action === 'add_user'));
 const vpnModifyPasswordForm = computed(() => formMap.vpn.find(x => x.action === 'modify_password'));
 const printModifyUserForm = computed(() => formMap.print.find(x => x.action === 'modify_user'));
+const printNewModifyUserForm = computed(() =>
+  formMap.print_new.find(x => x.action === 'modify_user')
+);
+
+const printNewDeptOptions = ref<{ label: string; value: string }[]>([]);
+const printNewRoleOptions = ref<{ label: string; value: string }[]>([]);
+const printNewDeptDisplayMap = ref<Record<string, string>>({});
+const printNewMetaLoaded = ref(false);
+
+function applyPrintNewMeta(deptOptions: { display: string; seq_name: string }[], roles: { id: string; title: string }[]) {
+  printNewDeptOptions.value = deptOptions.map(one => ({ label: one.display, value: one.display }));
+  printNewDeptDisplayMap.value = Object.fromEntries(
+    deptOptions.map(one => [one.display, one.seq_name])
+  );
+  printNewRoleOptions.value = roles.map(one => ({ label: one.title, value: one.id }));
+
+  for (const formItem of formMap.print_new) {
+    for (const field of formItem.fields) {
+      if (field.key === 'section' && field.type === 'select') {
+        field.options = printNewDeptOptions.value;
+      }
+      if (field.key === 'roles' && field.type === 'select') {
+        field.options = printNewRoleOptions.value;
+      }
+    }
+  }
+  printNewMetaLoaded.value = true;
+}
+
+async function loadPrintNewMeta(force = false) {
+  if (printNewMetaLoaded.value && !force) return;
+  const res = await apiRequest('/api/projects/print_new/operate', 'POST', {
+    action: 'get_meta',
+    params: {},
+  });
+  const deptOptions = Array.isArray(res?.data?.dept_options) ? res.data.dept_options : [];
+  const roles = Array.isArray(res?.data?.roles) ? res.data.roles : [];
+  applyPrintNewMeta(deptOptions, roles);
+}
 
 function isPrintModifyForm(form?: ActionForm): boolean {
   return activeView.value === 'print' && !!form && form.action === 'modify_user';
 }
 
-function isPrintModifyEditMode(form?: ActionForm): boolean {
-  return isPrintModifyForm(form) && String(form?.model?.__mode || 'query') === 'edit';
+function isPrintNewModifyForm(form?: ActionForm): boolean {
+  return activeView.value === 'print_new' && !!form && form.action === 'modify_user';
+}
+
+function isModifyEditMode(form?: ActionForm): boolean {
+  const mode = String(form?.model?.__mode || 'query');
+  if (isPrintModifyForm(form) || isPrintNewModifyForm(form)) {
+    return mode === 'edit';
+  }
+  return false;
 }
 
 function visibleFields(form?: ActionForm): Field[] {
   if (!form) return [];
-  if (!isPrintModifyForm(form)) return form.fields;
-  const mode: FieldPhase = isPrintModifyEditMode(form) ? 'edit' : 'query';
-  return form.fields.filter(field => !field.phase || field.phase === 'all' || field.phase === mode);
+  if (isPrintModifyForm(form) || isPrintNewModifyForm(form)) {
+    const mode: FieldPhase = isModifyEditMode(form) ? 'edit' : 'query';
+    return form.fields.filter(field => !field.phase || field.phase === 'all' || field.phase === mode);
+  }
+  return form.fields;
 }
 
 function resetPrintModifyModel(form?: ActionForm) {
@@ -908,6 +1070,21 @@ function resetPrintModifyModel(form?: ActionForm) {
   form.model.roles = [];
   form.model.__user_id = '';
   form.model.__ori_email = '';
+}
+
+function resetPrintNewModifyModel(form?: ActionForm) {
+  if (!form) return;
+  form.model.__mode = 'query';
+  form.model.search_key = form.model.search_key || 'userName';
+  form.model.search_content = '';
+  form.model.name = '';
+  form.model.fullname = '';
+  form.model.sex = '';
+  form.model.status = 'enabled';
+  form.model.email = '';
+  form.model.section = '';
+  form.model.roles = [];
+  form.model.__user_id = '';
 }
 
 function resetActionFormModel(form?: ActionForm) {
@@ -938,6 +1115,9 @@ function onProjectFunctionSelect(action: string) {
   }
   if (activeView.value === 'print' && action === 'modify_user') {
     resetPrintModifyModel(printModifyUserForm.value);
+  }
+  if (activeView.value === 'print_new' && action === 'modify_user') {
+    resetPrintNewModifyModel(printNewModifyUserForm.value);
   }
 }
 
@@ -1106,6 +1286,58 @@ function backPrintModify(form: ActionForm) {
   resetPrintModifyModel(form);
 }
 
+function backPrintNewModify(form: ActionForm) {
+  resetPrintNewModifyModel(form);
+}
+
+async function confirmPrintNewModify(form: ActionForm) {
+  form.loading = true;
+  try {
+    const searchKey = String(form.model.search_key || 'userName').trim() || 'userName';
+    const searchContent = String(form.model.search_content || '').trim();
+    if (!searchContent) {
+      throw new Error('查询值不能为空');
+    }
+    try {
+      await loadPrintNewMeta(true);
+    } catch (e) {
+      // 部门与角色加载失败不阻断查询，沿用已有下拉数据
+    }
+    const res = await apiRequest('/api/projects/print_new/operate', 'POST', {
+      action: 'get_user',
+      params: {
+        search_key: searchKey,
+        search_content: searchContent,
+      },
+    });
+    pushProjectSessionLog(
+      'print_new',
+      normalizeProjectSessionState(res?.session_state),
+      `新打印项目会话已${projectSessionStateLabel(normalizeProjectSessionState(res?.session_state))}，已加载用户详情`
+    );
+    const item = res?.data?.item || {};
+    const sectionSeq = String(item.section || '');
+    form.model.name = String(item.name || '');
+    form.model.fullname = String(item.fullname || '');
+    form.model.sex = String(item.sex || 'unknown');
+    form.model.status = String(item.status || 'enabled');
+    form.model.email = String(item.email || '');
+    form.model.section = printNewDeptDisplayMap.value[sectionSeq] || sectionSeq;
+    form.model.roles = Array.isArray(item.roles) ? item.roles.map((one: any) => String(one)) : [];
+    form.model.__user_id = String(item.id || '');
+    form.model.__mode = 'edit';
+    form.resultItems = [];
+    form.result = stringifyResult(res);
+    message.success('用户信息已加载');
+  } catch (e: any) {
+    form.resultItems = [];
+    form.result = '错误：' + e.message;
+    handleRequestError(e);
+  } finally {
+    form.loading = false;
+  }
+}
+
 type FieldMeta = Pick<
   Field,
   'required' | 'readonly' | 'masked' | 'placeholder' | 'randomButton' | 'multiple' | 'phase'
@@ -1117,10 +1349,6 @@ function t(key: string, label: string, meta: FieldMeta = {}): Field {
 
 function p(key: string, label: string, meta: FieldMeta = {}): Field {
   return { key, label, type: 'password', ...meta };
-}
-
-function ta(key: string, label: string, meta: FieldMeta = {}): Field {
-  return { key, label, type: 'textarea', ...meta };
 }
 
 function sw(key: string, label: string, meta: FieldMeta = {}): Field {
@@ -1268,7 +1496,7 @@ function onProjectFieldBlur() {
 }
 
 function isAnyProjectActionRunning(): boolean {
-  return ['ad', 'print', 'vpn'].some(projectKey => {
+  return ['ad', 'print', 'print_new', 'vpn'].some(projectKey => {
     const forms = formMap[projectKey] || [];
     return forms.some(form => form.loading);
   });
@@ -1418,7 +1646,13 @@ function startCacheCountdownTimer() {
 
 async function loadCredentials() {
   const data = await apiRequest('/api/projects/credentials');
-  credentials.value = data.items || [];
+  const items = data.items || [];
+  items.sort((a: any, b: any) => {
+    const left = credentialTypeOrderMap[String(a?.project_type || '')] ?? 99;
+    const right = credentialTypeOrderMap[String(b?.project_type || '')] ?? 99;
+    return left - right;
+  });
+  credentials.value = items;
 }
 
 async function saveCredential(item: any) {
@@ -1615,7 +1849,7 @@ async function submitAction(f: ActionForm) {
     }
 
     if (activeView.value === 'print' && f.action === 'modify_user') {
-      if (!isPrintModifyEditMode(f)) {
+      if (!isModifyEditMode(f)) {
         throw new Error('请先点击确认查询');
       }
       params.name = String(params.name || '').trim();
@@ -1634,6 +1868,52 @@ async function submitAction(f: ActionForm) {
       if (params.email && !emailRegex.test(params.email)) {
         throw new Error('邮箱格式不正确');
       }
+    }
+
+    if (activeView.value === 'print_new' && f.action === 'add_user') {
+      params.name = String(params.name || '').trim();
+      params.fullname = String(params.fullname || '').trim();
+      params.sex = String(params.sex || '').trim();
+      params.email = String(params.email || '').trim();
+      params.section = String(params.section || '').trim();
+      if (params.email && !emailRegex.test(params.email)) {
+        throw new Error('邮箱格式不正确');
+      }
+      params.section = printNewDeptDisplayMap.value[params.section] || params.section;
+    }
+
+    if (
+      activeView.value === 'print_new' &&
+      (f.action === 'search_user' || f.action === 'reset_password' || f.action === 'delete_user')
+    ) {
+      params.search_content = String(params.search_content || '').trim();
+      if (!params.search_content) {
+        throw new Error('查询值不能为空');
+      }
+    }
+
+    if (activeView.value === 'print_new' && f.action === 'modify_user') {
+      if (!isModifyEditMode(f)) {
+        throw new Error('请先点击确认查询');
+      }
+      params.name = String(params.name || '').trim();
+      params.fullname = String(params.fullname || '').trim();
+      params.sex = String(params.sex || '').trim();
+      params.status = String(params.status || '').trim();
+      params.email = String(params.email || '').trim();
+      params.section = String(params.section || '').trim();
+      params.user_id = String(f.model.__user_id || '').trim();
+      const roleIDs = Array.isArray(params.roles)
+        ? params.roles.map((one: any) => String(one).trim()).filter(Boolean)
+        : [];
+      if (!roleIDs.length) {
+        throw new Error('角色未选择');
+      }
+      params.roles = roleIDs;
+      if (params.email && !emailRegex.test(params.email)) {
+        throw new Error('邮箱格式不正确');
+      }
+      params.section = printNewDeptDisplayMap.value[params.section] || params.section;
     }
     if (activeView.value === 'vpn' && f.action === 'add_user') {
       params.vpn_user = String(params.vpn_user || '').trim();
@@ -1696,7 +1976,10 @@ async function submitAction(f: ActionForm) {
     }
 
     f.progress = 100;
-    if (activeView.value === 'print' && f.action === 'add_user') {
+    if (
+      (activeView.value === 'print' || activeView.value === 'print_new') &&
+      f.action === 'add_user'
+    ) {
       resetActionFormModel(f);
     }
     if (activeView.value === 'ad' && f.action === 'add_user') {
@@ -1715,6 +1998,9 @@ async function submitAction(f: ActionForm) {
     if (activeView.value === 'print' && f.action === 'modify_user') {
       backPrintModify(f);
     }
+    if (activeView.value === 'print_new' && f.action === 'modify_user') {
+      backPrintNewModify(f);
+    }
     // AD 管理：除已单独处理的功能外，执行成功后恢复初始值
     if (activeView.value === 'ad' && f.action !== 'add_user') {
       resetActionFormModel(f);
@@ -1723,7 +2009,11 @@ async function submitAction(f: ActionForm) {
       }
     }
     // 打印管理：除已单独处理的功能外，执行成功后恢复初始值
-    if (activeView.value === 'print' && f.action !== 'add_user' && f.action !== 'modify_user') {
+    if (
+      (activeView.value === 'print' || activeView.value === 'print_new') &&
+      f.action !== 'add_user' &&
+      f.action !== 'modify_user'
+    ) {
       resetActionFormModel(f);
     }
     message.success(job?.message || 'success');
@@ -1771,7 +2061,10 @@ function onMobileMenuSelect(key: string) {
   void onMenuSelect(key);
 }
 async function onMenuSelect(key: string) {
-  if (key === 'ad' || key === 'print' || key === 'vpn') {
+  if (key === 'print') {
+    return;
+  }
+  if (key === 'ad' || key === 'print' || key === 'print_new' || key === 'vpn') {
     try {
       await ensureLoaded(key);
     } catch (e: any) {
@@ -1782,7 +2075,7 @@ async function onMenuSelect(key: string) {
 
   activeView.value = key;
 
-  if (key === 'ad' || key === 'print' || key === 'vpn') {
+  if (key === 'ad' || key === 'print' || key === 'print_new' || key === 'vpn') {
     setProjectDefaultAction(key);
   }
   if (key === 'ad') {
@@ -1795,6 +2088,14 @@ async function onMenuSelect(key: string) {
   }
   if (key === 'print') {
     resetPrintModifyModel(printModifyUserForm.value);
+  }
+  if (key === 'print_new') {
+    resetPrintNewModifyModel(printNewModifyUserForm.value);
+    try {
+      await loadPrintNewMeta();
+    } catch (e: any) {
+      handleRequestError(e);
+    }
   }
   if (key === 'config') await loadCredentials();
   if (key === 'logs') await loadLogs(logPage.value, logPageSize.value);
@@ -2061,6 +2362,11 @@ onBeforeUnmount(() => {
   background: linear-gradient(120deg, rgba(244, 250, 255, 0.93), rgba(235, 246, 255, 0.84));
 }
 
+.view-banner--print_new {
+  border-color: #cfe8f0;
+  background: linear-gradient(120deg, rgba(242, 251, 254, 0.93), rgba(231, 246, 252, 0.84));
+}
+
 .view-banner--vpn {
   border-color: #c7e6df;
   background: linear-gradient(120deg, rgba(242, 252, 249, 0.94), rgba(233, 248, 243, 0.84));
@@ -2291,6 +2597,10 @@ onBeforeUnmount(() => {
   background: #2f82bf;
 }
 
+.project-func-dot--print_new {
+  background: #2b93b4;
+}
+
 .project-func-dot--vpn {
   background: #159d83;
 }
@@ -2460,6 +2770,10 @@ onBeforeUnmount(() => {
 
 .project-action-card--print::before {
   background: linear-gradient(180deg, #4a95cf, #246ea8);
+}
+
+.project-action-card--print_new::before {
+  background: linear-gradient(180deg, #45a3c6, #1f7391);
 }
 
 .project-action-card--vpn::before {
