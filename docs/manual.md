@@ -136,15 +136,20 @@ ops-integrated-admin-console
 - 修改描述
 - 删除用户
 
-## 3.4 打印管理
+## 3.4 新打印管理（CPMS）
 
-- 新增用户
-- 查询用户
-- 重置密码
-- 修改用户（查询确认后进入编辑态）
+- 新增用户（初始密码为系统默认密码，邮箱可空）
+- 查询用户（按用户名 / 姓名 / 电子邮箱）
+- 重置密码（重置为系统默认密码）
+- 修改用户（查询确认后进入编辑态，部门与角色下拉实时加载）
 - 删除用户
 
-## 3.5 VPN 管理
+## 3.5 旧打印管理（已停用）
+
+- 侧边栏「旧打印管理」入口与「旧打印」凭据卡片已禁用
+- 后端 `project_type = print` 的接口与能力完整保留，便于历史数据维护
+
+## 3.6 VPN 管理
 
 - 新增用户
 - 查询用户
@@ -153,13 +158,13 @@ ops-integrated-admin-console
 - 删除用户
 - 可选同步删除防火墙上的 VPN 账户
 
-## 3.6 操作日志
+## 3.7 操作日志
 
 - 记录登录、注册、项目加载、项目操作成功/失败
 - 支持分页查询
 - 支持每页条数：`20 / 30 / 50 / 100 / 200`
 
-## 3.7 会话状态可视化
+## 3.8 会话状态可视化
 
 - 项目页面提供会话状态日志，便于观察当前项目会话是否已建立或被重登
 - 支持展示 `首次登录 / 复用会话 / 倒计时重登` 三种状态
@@ -169,7 +174,7 @@ ops-integrated-admin-console
 
 ## 4.1 项目加载机制
 
-- 首次点击 AD/打印/VPN 菜单时，触发 `/api/projects/{project}/load`
+- 首次点击 AD/新打印/VPN 菜单时，触发 `/api/projects/{project}/load`
 - 后端使用当前管理员保存的项目凭据执行登录验证
 - 校验通过后在当前系统 Token 下建立该项目会话缓存
 - 同一 Token 下再次进入该项目或执行项目操作时，会优先复用现有会话，而不是每次操作都重新登录
@@ -244,6 +249,7 @@ cp .env.example .env
 # 后端服务配置
 AD_API_URL=http://ad.example.internal/
 PRINT_API_URL=http://print.example.internal/printhub/
+PRINT_NEW_API_URL=https://10.24.1.122:8085/cpms
 VPN_SSH_ADDR=vpn.example.internal
 FIREWALL_SSH_ADDR=firewall.example.internal
 
@@ -264,7 +270,8 @@ CREDENTIAL_SECRET_FALLBACKS=change-me-ops-credential-secret
 | 参数 | 说明 | 默认值 / 示例 |
 | --- | --- | --- |
 | `AD_API_URL` | AD 项目后端接口基础地址，用于拼接 AD 相关请求 | 默认 `http://ad.example.internal/` |
-| `PRINT_API_URL` | 打印项目后端接口基础地址，用于拼接打印管理请求 | 默认 `http://print.example.internal/printhub/` |
+| `PRINT_API_URL` | 旧打印项目后端接口基础地址，用于拼接旧打印管理请求 | 默认 `http://print.example.internal/printhub/` |
+| `PRINT_NEW_API_URL` | 新打印（CPMS）项目接口基础地址，用于拼接新打印管理请求 | 默认 `https://10.24.1.122:8085/cpms` |
 | `VPN_SSH_ADDR` | VPN 系统 SSH 登录地址 | 默认 `vpn.example.internal` |
 | `FIREWALL_SSH_ADDR` | 防火墙系统 SSH 登录地址，VPN 联动删除时会使用 | 默认 `firewall.example.internal` |
 | `ADDR` | 后端 HTTP 服务监听地址 | 默认 `:8080` |
@@ -343,6 +350,7 @@ cp .env.example .env
 # 后端服务配置
 AD_API_URL=http://ad.example.internal/
 PRINT_API_URL=http://print.example.internal/printhub/
+PRINT_NEW_API_URL=https://10.24.1.122:8085/cpms
 VPN_SSH_ADDR=vpn.example.internal
 FIREWALL_SSH_ADDR=firewall.example.internal
 
@@ -600,7 +608,7 @@ systemctl reload nginx
 
 ## 8.3 项目操作 Action 归类
 
-统一操作接口支持三类项目：`ad`、`print`、`vpn`。操作通过 `action` + `params` 传入。
+统一操作接口支持四类项目：`ad`、`print_new`、`print`、`vpn`。操作通过 `action` + `params` 传入。
 
 ### 8.3.1 AD 管理（`project_type = ad`）
 
@@ -613,7 +621,17 @@ systemctl reload nginx
 - `modify_name`：修改姓名
 - `delete_user`：删除用户
 
-### 8.3.2 打印管理（`project_type = print`）
+### 8.3.2 新打印管理（`project_type = print_new`）
+
+- `add_user`：新增用户（系统默认初始密码，部门传完整路径 seqName）
+- `search_user`：查询用户（`search_key` 支持 `userAccount` / `userName` / `userEmail`，邮箱查询参数自动映射为 `email`）
+- `get_user`：查询单用户详情（用于修改前回填，含角色 ID 与完整部门路径）
+- `reset_password`：重置密码（重置为系统默认密码）
+- `modify_user`：修改用户（基于用户详情全量字段提交，状态变化时联动启用/禁用）
+- `delete_user`：删除用户（批量删除接口单条执行）
+- `get_meta`：返回部门展示列表（已去掉第一层根部门前缀）与角色列表，用于前端动态下拉
+
+### 8.3.3 旧打印管理（`project_type = print`）
 
 - `add_user`：新增用户
 - `search_user`：查询用户
@@ -622,7 +640,7 @@ systemctl reload nginx
 - `modify_user`：修改用户
 - `delete_user`：删除用户
 
-### 8.3.3 VPN 管理（`project_type = vpn`）
+### 8.3.4 VPN 管理（`project_type = vpn`）
 
 - `add_user`：新增用户
 - `search_user`：查询用户
@@ -762,7 +780,8 @@ systemctl reload nginx
 # 十三、外部系统说明
 
 - VPN 管理调用的是天融信下一代 VPN 平台系统。
-- 打印管理调用的是迅维打印机管理系统。
+- 新打印管理调用的是享印畅链智能文印管理系统（CPMS）。
+- 旧打印管理调用的是迅维打印机管理系统（入口已停用，能力保留）。
 - AD 管理调用的是开源项目 ITOPS（经过二开）：https://github.com/openitsystem/itops 。
 
 # 十四、移动端适配说明

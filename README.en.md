@@ -40,7 +40,7 @@ This is a frontend/backend-split system for enterprise intranet operations, comb
 ## What it does
 
 - **Unified authentication and accounts** — admin registration, sign-in and password change; sessions are token + expiry based, and the system ships with **no default account** — the first admin is created through the register endpoint.
-- **Three projects in one console** — user management for AD, print and VPN systems: AD covers create, template-based bulk import, search, password reset, unlock, name/description changes and deletion; print covers create, search, password reset, modify and delete; VPN covers create, search, password change, status change and batch deletion, optionally deleting the matching account on the firewall as well.
+- **Three projects in one console** — user management for AD, print and VPN systems: AD covers create, template-based bulk import, search, password reset, unlock, name/description changes and deletion; the new print system (CPMS) covers create, search, password reset, modify and delete with dynamically loaded department and role options; the legacy print (printhub) entry is disabled while its backend capabilities remain; VPN covers create, search, password change, status change and batch deletion, optionally deleting the matching account on the firewall as well.
 - **Credential isolation and encryption** — every admin maintains their own project credentials, invisible to others; passwords are stored encrypted with an `enc:v1:` prefix, with historical-key fallback for key rotation; saving credentials clears that project's session immediately so the next action re-validates.
 - **Session reuse and self-healing** — the first visit to a project establishes a session and later operations reuse it instead of signing in again; when the cache countdown expires the console re-authenticates silently; multiple windows in the same browser share one countdown; closing the page beyond the idle threshold clears all tokens and project sessions.
 - **Async job execution** — bulk operations return a `job_id` that the console polls for progress percentage, incremental log lines, result text and result item lists — built for long-running batch create/delete tasks.
@@ -207,7 +207,8 @@ server {
 | Variable | Default / example | Description |
 | --- | --- | --- |
 | `AD_API_URL` | `http://ad.example.internal/` | Base URL of the AD project backend |
-| `PRINT_API_URL` | `http://print.example.internal/printhub/` | Base URL of the print project backend |
+| `PRINT_API_URL` | `http://print.example.internal/printhub/` | Base URL of the legacy print project backend |
+| `PRINT_NEW_API_URL` | `https://10.24.1.122:8085/cpms` | Base URL of the new print (CPMS) project |
 | `VPN_SSH_ADDR` | `vpn.example.internal` | SSH address of the VPN system |
 | `FIREWALL_SSH_ADDR` | `firewall.example.internal` | SSH address of the firewall, used for VPN-linked deletion |
 | `ADDR` | `:8080` | Backend HTTP listen address |
@@ -251,7 +252,7 @@ Backend endpoints are prefixed with `/api` (health checks accept both `/health` 
 | Auth | POST | `/api/auth/logout` | yes | Sign out and clear all tokens and project sessions |
 | Auth | POST | `/api/auth/change-password` | yes | Change the admin password |
 | Credentials | GET | `/api/projects/credentials` | yes | Get the current admin's project credentials |
-| Credentials | PUT | `/api/projects/credentials/{project_type}` | yes | Save credentials (`ad/print/vpn/vpn_firewall`) |
+| Credentials | PUT | `/api/projects/credentials/{project_type}` | yes | Save credentials (`ad/print/print_new/vpn/vpn_firewall`) |
 | Project load | POST | `/api/projects/{project}/load` | yes | Enter a project, establish or reuse a session |
 | AD bulk template | GET | `/api/projects/ad/batch-template` | yes | Download the AD bulk-create template |
 | AD bulk upload | POST | `/api/projects/ad/batch-upload` | yes | Upload the AD bulk file (`multipart/form-data`) |
@@ -262,7 +263,7 @@ Backend endpoints are prefixed with `/api` (health checks accept both `/health` 
 | Project re-login | POST | `/api/projects/relogin` | yes | Clear sessions and re-authenticate silently (`countdown_relogin`) |
 | Audit log | GET | `/api/logs` | yes | Paginated operation log queries |
 
-Project operations take an `action` plus `params`: AD uses `add_user`, `batch_add_users`, `search_user`, `reset_password`, `unlock_user`, `modify_description`, `modify_name`, `delete_user`; print uses `add_user`, `search_user`, `get_user`, `reset_password`, `modify_user`, `delete_user`; VPN uses `add_user`, `search_user`, `modify_password`, `modify_status`, `delete_users`. For async request/response fields and log query parameters, see [chapter 8 of the full manual](docs/manual.md#八api-文档).
+Project operations take an `action` plus `params`: AD uses `add_user`, `batch_add_users`, `search_user`, `reset_password`, `unlock_user`, `modify_description`, `modify_name`, `delete_user`; the new print (CPMS) uses `add_user`, `search_user`, `get_user`, `reset_password`, `modify_user`, `delete_user`, `get_meta` (department and role options); legacy print uses `add_user`, `search_user`, `get_user`, `reset_password`, `modify_user`, `delete_user`; VPN uses `add_user`, `search_user`, `modify_password`, `modify_status`, `delete_users`. For async request/response fields and log query parameters, see [chapter 8 of the full manual](docs/manual.md#八api-文档).
 
 ## Database
 
@@ -317,7 +318,7 @@ ops-integrated-admin-console/
 │   ├── main.go              Entry point, route registration and bootstrap
 │   ├── internal/
 │   │   ├── runtime/         Runtime orchestration: config, database, HTTP handlers, async jobs, auth and session management
-│   │   └── project/         Project adapters: AD / print / VPN sign-in and operations
+│   │   └── project/         Project adapters: AD / legacy print / new print (CPMS) / VPN sign-in and operations
 │   ├── db/                  SQLite database file (generated at runtime)
 │   ├── data/                AD bulk templates and uploaded files
 │   ├── .env.example         Environment variable template
@@ -333,7 +334,7 @@ ops-integrated-admin-console/
 │   └── src/
 │       ├── api/             Per-module API clients
 │       ├── components/      Shared components
-│       ├── config/          Project configs (AD / print / VPN)
+│       ├── config/          Project configs (AD / legacy print / new print / VPN)
 │       ├── layout/          Layout
 │       ├── router/          Route definitions
 │       ├── stores/          Pinia stores (persisted)

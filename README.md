@@ -40,7 +40,7 @@ AD 账号、打印系统用户、VPN 账号，通常要分别登录三套管理�
 ## 它做什么
 
 - **统一认证与账号** — 管理员注册、登录、修改密码；登录态为 Token + 过期时间，系统不内置默认账号，首个管理员由注册接口创建。
-- **三类项目聚合** — 在一个控制台里完成 AD、打印、VPN 三类系统的用户管理：AD 支持新增、模板批量导入、查询、重置密码、解锁、修改姓名/描述、删除；打印支持新增、查询、重置密码、修改、删除；VPN 支持新增、查询、修改密码、修改状态、批量删除，并可选同步删除防火墙上的 VPN 账户。
+- **三类项目聚合** — 在一个控制台里完成 AD、打印、VPN 三类系统的用户管理：AD 支持新增、模板批量导入、查询、重置密码、解锁、修改姓名/描述、删除；新打印（CPMS）支持新增、查询、重置密码、修改、删除，部门与角色下拉动态加载；旧打印（printhub）入口已停用，后端能力保留；VPN 支持新增、查询、修改密码、修改状态、批量删除，并可选同步删除防火墙上的 VPN 账户。
 - **项目凭据隔离与加密** — 每个管理员独立维护各项目的账号密码，互不可见；密码以 `enc:v1:` 前缀加密落库，支持密钥轮换后的历史密钥回退解密；保存凭据会立即清理该项目会话，下次进入重新校验。
 - **会话复用与自愈** — 首次进入项目建立会话，后续操作默认复用，不重复登录；缓存倒计时到期后前端静默重登；同一浏览器同 Token 多窗口共享倒计时；页面关闭超过设定时长自动清理全部 Token 与项目会话。
 - **异步任务执行** — 批量操作提交后返回 `job_id`，前端轮询进度：百分比、逐条日志、结果文本与结果项列表，适合批量创建、批量删除这类长任务。
@@ -207,7 +207,8 @@ server {
 | 变量 | 默认值 / 示例 | 说明 |
 | --- | --- | --- |
 | `AD_API_URL` | `http://ad.example.internal/` | AD 项目后端接口基础地址 |
-| `PRINT_API_URL` | `http://print.example.internal/printhub/` | 打印项目后端接口基础地址 |
+| `PRINT_API_URL` | `http://print.example.internal/printhub/` | 旧打印项目后端接口基础地址 |
+| `PRINT_NEW_API_URL` | `https://10.24.1.122:8085/cpms` | 新打印（CPMS）项目接口基础地址 |
 | `VPN_SSH_ADDR` | `vpn.example.internal` | VPN 系统 SSH 登录地址 |
 | `FIREWALL_SSH_ADDR` | `firewall.example.internal` | 防火墙 SSH 地址，VPN 联动删除时使用 |
 | `ADDR` | `:8080` | 后端 HTTP 监听地址 |
@@ -251,7 +252,7 @@ Bearer Token 逐接口校验，匿名仅开放健康检查 / 登录 / 注册
 | 认证 | POST | `/api/auth/logout` | 是 | 退出登录并清理全部 Token 与项目会话 |
 | 认证 | POST | `/api/auth/change-password` | 是 | 修改管理员密码 |
 | 项目凭据 | GET | `/api/projects/credentials` | 是 | 获取当前管理员项目凭据 |
-| 项目凭据 | PUT | `/api/projects/credentials/{project_type}` | 是 | 保存项目凭据（`ad/print/vpn/vpn_firewall`） |
+| 项目凭据 | PUT | `/api/projects/credentials/{project_type}` | 是 | 保存项目凭据（`ad/print/print_new/vpn/vpn_firewall`） |
 | 项目加载 | POST | `/api/projects/{project}/load` | 是 | 进入项目并建立或复用会话 |
 | AD 批量模板 | GET | `/api/projects/ad/batch-template` | 是 | 下载 AD 批量创建模板 |
 | AD 批量上传 | POST | `/api/projects/ad/batch-upload` | 是 | 上传 AD 批量文件（`multipart/form-data`） |
@@ -262,7 +263,7 @@ Bearer Token 逐接口校验，匿名仅开放健康检查 / 登录 / 注册
 | 项目重登录 | POST | `/api/projects/relogin` | 是 | 清理会话并静默重登（`countdown_relogin`） |
 | 操作日志 | GET | `/api/logs` | 是 | 分页查询操作日志 |
 
-项目操作通过 `action` + `params` 传入：AD 为 `add_user` / `batch_add_users` / `search_user` / `reset_password` / `unlock_user` / `modify_description` / `modify_name` / `delete_user`；打印为 `add_user` / `search_user` / `get_user` / `reset_password` / `modify_user` / `delete_user`；VPN 为 `add_user` / `search_user` / `modify_password` / `modify_status` / `delete_users`。异步接口的请求响应字段与日志查询参数见 [《完整手册》第八章](docs/manual.md#八api-文档)。
+项目操作通过 `action` + `params` 传入：AD 为 `add_user` / `batch_add_users` / `search_user` / `reset_password` / `unlock_user` / `modify_description` / `modify_name` / `delete_user`；新打印（CPMS）为 `add_user` / `search_user` / `get_user` / `reset_password` / `modify_user` / `delete_user` / `get_meta`（部门与角色下拉数据）；旧打印为 `add_user` / `search_user` / `get_user` / `reset_password` / `modify_user` / `delete_user`；VPN 为 `add_user` / `search_user` / `modify_password` / `modify_status` / `delete_users`。异步接口的请求响应字段与日志查询参数见 [《完整手册》第八章](docs/manual.md#八api-文档)。
 
 ## 数据库
 
@@ -317,7 +318,7 @@ ops-integrated-admin-console/
 │   ├── main.go              服务入口、路由注册与启动引导
 │   ├── internal/
 │   │   ├── runtime/         运行时编排：配置、数据库、HTTP 处理、异步任务、认证与会话管理
-│   │   └── project/         项目适配器：AD / 打印 / VPN 的登录与操作实现
+│   │   └── project/         项目适配器：AD / 旧打印 / 新打印（CPMS）/ VPN 的登录与操作实现
 │   ├── db/                  SQLite 数据库文件（运行时生成）
 │   ├── data/                AD 批量模板与上传文件
 │   ├── .env.example         环境变量模板
@@ -333,7 +334,7 @@ ops-integrated-admin-console/
 │   └── src/
 │       ├── api/             按模块划分的接口封装
 │       ├── components/      通用组件
-│       ├── config/          项目配置（AD / 打印 / VPN）
+│       ├── config/          项目配置（AD / 旧打印 / 新打印 / VPN）
 │       ├── layout/          布局
 │       ├── router/          路由定义
 │       ├── stores/          Pinia 状态（含持久化）
