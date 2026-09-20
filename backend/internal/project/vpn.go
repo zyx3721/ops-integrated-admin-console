@@ -216,12 +216,7 @@ func vpnFetchSections(client *ssh.Client) ([]string, error) {
 }
 
 func vpnGetSections(client *ssh.Client, p map[string]interface{}) projectResult {
-	tmpCli, err := vpnLoginFromParams(p, runtimeCfg.VPNSshAddr)
-	if err != nil {
-		return projectResult{OK: false, Message: "获取所属父组失败", Error: err.Error()}
-	}
-	defer tmpCli.Close()
-	sections, err := vpnFetchSections(tmpCli)
+	sections, err := vpnFetchSections(client)
 	if err != nil {
 		return projectResult{OK: false, Message: "获取所属父组失败", Error: err.Error()}
 	}
