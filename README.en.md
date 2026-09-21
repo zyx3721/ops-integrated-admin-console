@@ -364,6 +364,7 @@ ops-integrated-admin-console/
 
 | Version | Date | Changelog |
 | --- | --- | --- |
+| v1.1.0 | 2026-09-21 | [verchanglog/v1.1.0.md](verchanglog/v1.1.0.md) |
 | v1.0.0 | 2026-09-20 | [verchanglog/v1.0.0.md](verchanglog/v1.0.0.md) |
 
 ## Acknowledgements
