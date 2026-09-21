@@ -1,12 +1,16 @@
 package runtime
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"sync"
+	"syscall"
 	"time"
 
 	"ops-admin-backend/internal/project"
@@ -164,8 +168,32 @@ func Run() {
 	}
 
 	h := corsMiddleware(http.HandlerFunc(srv.route))
+	httpSrv := &http.Server{Addr: addr, Handler: h}
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+
+	serverErr := make(chan error, 1)
+	go func() {
+		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			serverErr <- err
+		}
+	}()
+
 	log.Printf("backend started on %s, sqlite=%s", addr, dbPath)
-	if err = http.ListenAndServe(addr, h); err != nil {
+
+	select {
+	case err := <-serverErr:
 		log.Fatalf("listen failed: %v", err)
+	case sig := <-sigCh:
+		log.Printf("received signal %s, shutting down", sig)
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		if err := httpSrv.Shutdown(shutdownCtx); err != nil {
+			log.Printf("http shutdown failed: %v", err)
+		}
+		cancel()
+		if closed := srv.projectSessions.closeAll(); closed > 0 {
+			log.Printf("closed %d cached project session(s) on shutdown", closed)
+		}
 	}
 }

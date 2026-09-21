@@ -232,6 +232,7 @@ Page close beyond the idle timeout clears tokens and project sessions
 - **Credential isolation** — project credentials are isolated per admin; each admin only sees and uses their own project accounts.
 - **Session reuse** — project sessions are cached per "token + project type"; `session_state` returns `first_login` or `reused` and the console visualizes it.
 - **Countdown and timeout** — `PROJECT_CACHE_TTL_MINUTES` drives the project session idle timeout and the console countdown; on expiry only a silent keepalive runs, without re-login; `SESSION_IDLE_TTL_MINUTES` drives the page-close timeout back to the sign-in page.
+- **Shutdown cleanup** — when the backend receives a termination signal (e.g. Ctrl+C or `systemctl stop`), it stops accepting requests first, then actively closes every cached project session connection so no admin sessions linger on the project side.
 - **Change defaults first** — replace `CREDENTIAL_SECRET` for production and serve over HTTPS via Nginx.
 - **Protect the data directory** — `backend/db/ops_admin.db` and `backend/.env` hold sensitive data; grant access only to the service account. Both are excluded in `.gitignore`.
 - **Back up regularly** — back up `backend/db/ops_admin.db` on a schedule.

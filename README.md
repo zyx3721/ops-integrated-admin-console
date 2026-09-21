@@ -232,6 +232,7 @@ Bearer Token 逐接口校验，匿名仅开放健康检查 / 登录 / 注册
 - **凭据隔离** — 项目凭据按管理员隔离，每人只能看到并使用自己的项目账号。
 - **会话复用** — 项目会话按「系统 Token + 项目类型」缓存复用，`session_state` 返回 `first_login` / `reused` 两种状态，前端可视化展示。
 - **倒计时与超时** — `PROJECT_CACHE_TTL_MINUTES` 控制项目会话空闲超时，同时作为前端缓存倒计时；倒计时归零仅对已缓存会话静默保活，不重新登录；`SESSION_IDLE_TTL_MINUTES` 控制页面关闭超时，超时后回到登录页。
+- **服务停止清理** — 后端进程收到退出信号（如 Ctrl+C、`systemctl stop`）时，会先停止接收新请求，再主动关闭全部缓存的项目会话连接，避免项目端管理员会话残留。
 - **先改默认配置** — 生产环境务必替换 `CREDENTIAL_SECRET`，并通过 Nginx 配置 HTTPS。
 - **保护数据目录** — `backend/db/ops_admin.db` 与 `backend/.env` 含敏感数据，目录权限只授予运行服务的账号；二者已在 `.gitignore` 中排除。
 - **定期备份** — 建议定期备份 `backend/db/ops_admin.db`。

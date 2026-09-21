@@ -146,6 +146,24 @@ func (m *projectSessionManager) clearTokenProject(token, projectType string) {
 	})
 }
 
+func (m *projectSessionManager) closeAll() int {
+	m.mu.Lock()
+	toClose := make([]project.Session, 0, len(m.sessions))
+	for _, items := range m.sessions {
+		for _, item := range items {
+			if item != nil && item.session != nil {
+				toClose = append(toClose, item.session)
+			}
+		}
+	}
+	m.sessions = make(map[string]map[string]*managedProjectSession)
+	m.mu.Unlock()
+	for _, one := range toClose {
+		_ = one.Close()
+	}
+	return len(toClose)
+}
+
 func (m *projectSessionManager) clearUserProject(userID int64, projectType string) {
 	m.clearMatching(func(item *managedProjectSession) bool {
 		return item.userID == userID && item.projectType == projectType

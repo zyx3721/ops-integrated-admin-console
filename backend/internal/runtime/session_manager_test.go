@@ -139,6 +139,37 @@ func TestEnsureDropsIdleExpiredSession(t *testing.T) {
 	}
 }
 
+func TestCloseAllClosesEverySession(t *testing.T) {
+	m := newProjectSessionManager()
+	first := &fakeSession{}
+	second := &fakeSession{}
+	m.setLocked(&managedProjectSession{
+		token:       "token-1",
+		projectType: "vpn",
+		session:     first,
+		lastUsedAt:  time.Now(),
+	})
+	m.setLocked(&managedProjectSession{
+		token:       "token-2",
+		projectType: "ad",
+		session:     second,
+		lastUsedAt:  time.Now(),
+	})
+
+	if got := m.closeAll(); got != 2 {
+		t.Fatalf("期望关闭 2 个会话，实际 %d 个", got)
+	}
+	if !first.closed || !second.closed {
+		t.Fatal("全部会话都应被关闭")
+	}
+	if m.get("token-1", "vpn") != nil || m.get("token-2", "ad") != nil {
+		t.Fatal("关闭后缓存应被清空")
+	}
+	if got := m.closeAll(); got != 0 {
+		t.Fatalf("重复关闭应返回 0，实际 %d", got)
+	}
+}
+
 func TestIsExpiredChecksIdleAndCredentials(t *testing.T) {
 	m := newProjectSessionManager()
 	ttl := 10 * time.Minute
