@@ -96,7 +96,7 @@ func (s *server) handleProjectOperateAsyncStart(w http.ResponseWriter, r *http.R
 		}
 	}
 
-	_, didLogin, _, err := s.ensureProjectSession(u, req.ProjectType, false)
+	_, didLogin, _, err := s.ensureProjectSession(u, req.ProjectType)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, apiError{Error: err.Error()})
 		return
@@ -190,7 +190,7 @@ func (s *server) runAsyncOperate(jobID string, u authedUser, projectType, action
 	}
 	params["__progress_cb"] = progressCB
 
-	entry, _, _, err := s.ensureProjectSession(u, projectType, false)
+	entry, _, _, err := s.ensureProjectSession(u, projectType)
 	if err != nil {
 		errMsg := strings.TrimSpace(err.Error())
 		if errMsg == "" {

@@ -60,8 +60,8 @@ func (s *server) route(w http.ResponseWriter, r *http.Request) {
 		s.requireAuth(s.handleProjectCredentialByType)(w, r)
 		return
 	}
-	if r.URL.Path == "/api/projects/relogin" && r.Method == http.MethodPost {
-		s.requireAuth(s.handleProjectsRelogin)(w, r)
+	if r.URL.Path == "/api/projects/keepalive" && r.Method == http.MethodPost {
+		s.requireAuth(s.handleProjectsKeepalive)(w, r)
 		return
 	}
 	if r.URL.Path == "/api/projects/operate-async" && r.Method == http.MethodPost {
@@ -383,7 +383,7 @@ func (s *server) handleProjectOps(w http.ResponseWriter, r *http.Request, u auth
 }
 
 func (s *server) handleProjectLoad(w http.ResponseWriter, u authedUser, projectType string) {
-	_, didLogin, message, err := s.ensureProjectSession(u, projectType, false)
+	_, didLogin, message, err := s.ensureProjectSession(u, projectType)
 	if err != nil {
 		s.logAction(u.ID, u.Username, "project_load_failed", projectType, truncate(err.Error(), 600))
 		writeJSON(w, http.StatusBadGateway, apiError{Error: err.Error()})
@@ -517,7 +517,7 @@ func (s *server) handleProjectOperate(w http.ResponseWriter, r *http.Request, u 
 		}
 	}
 
-	entry, didLogin, _, err := s.ensureProjectSession(u, projectType, false)
+	entry, didLogin, _, err := s.ensureProjectSession(u, projectType)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, apiError{Error: err.Error()})
 		return
@@ -542,30 +542,9 @@ func (s *server) handleProjectOperate(w http.ResponseWriter, r *http.Request, u 
 	writeJSON(w, http.StatusOK, map[string]interface{}{"ok": true, "message": result.Message, "data": result.Data, "session_state": projectSessionStateFromDidLogin(didLogin)})
 }
 
-func (s *server) handleProjectsRelogin(w http.ResponseWriter, _ *http.Request, u authedUser) {
-	s.projectSessions.clearToken(u.Token)
-	reloginItems := make([]map[string]interface{}, 0, 3)
-	for _, projectType := range []string{"ad", "print_new", "vpn"} {
-		_, _, message, err := s.ensureProjectSession(u, projectType, true)
-		if err != nil {
-			reloginItems = append(reloginItems, map[string]interface{}{
-				"project_type": projectType,
-				"ok":           false,
-				"message":      err.Error(),
-			})
-			continue
-		}
-		reloginItems = append(reloginItems, map[string]interface{}{
-			"project_type":  projectType,
-			"ok":            true,
-			"message":       message,
-			"session_state": "countdown_relogin",
-		})
-	}
-	s.logAction(u.ID, u.Username, "project_relogin", "", "手动触发项目重新登录")
+func (s *server) handleProjectsKeepalive(w http.ResponseWriter, _ *http.Request, u authedUser) {
 	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"items":           reloginItems,
-		"next_cleanup_at": time.Now().Add(s.cfg.ProjectCacheTTL).Format(time.RFC3339),
+		"items": s.projectSessions.keepalive(u.Token),
 	})
 }
 

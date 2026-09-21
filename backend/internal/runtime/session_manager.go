@@ -17,7 +17,6 @@ type managedProjectSession struct {
 	username    string
 	password    string
 	session     project.Session
-	loadedAt    time.Time
 	lastUsedAt  time.Time
 }
 
@@ -32,12 +31,12 @@ func newProjectSessionManager() *projectSessionManager {
 	}
 }
 
-func (m *projectSessionManager) ensure(u authedUser, projectType, username, password string, ttl time.Duration, forceRelogin bool) (*managedProjectSession, bool, string, error) {
+func (m *projectSessionManager) ensure(u authedUser, projectType, username, password string, ttl time.Duration) (*managedProjectSession, bool, string, error) {
 	now := time.Now()
 
 	m.mu.Lock()
 	existing := m.getLocked(u.Token, projectType)
-	if existing != nil && !forceRelogin && !m.isExpiredLocked(existing, username, password, ttl, now) {
+	if existing != nil && !m.isExpiredLocked(existing, username, password, ttl, now) {
 		existing.lastUsedAt = now
 		m.mu.Unlock()
 		return existing, false, "", nil
@@ -65,7 +64,6 @@ func (m *projectSessionManager) ensure(u authedUser, projectType, username, pass
 		username:    username,
 		password:    password,
 		session:     session,
-		loadedAt:    now,
 		lastUsedAt:  now,
 	}
 
@@ -82,6 +80,38 @@ func (m *projectSessionManager) ensure(u authedUser, projectType, username, pass
 		_ = stale.Close()
 	}
 	return entry, true, message, nil
+}
+
+func (m *projectSessionManager) keepalive(token string) []map[string]interface{} {
+	if strings.TrimSpace(token) == "" {
+		return []map[string]interface{}{}
+	}
+
+	m.mu.Lock()
+	entries := make([]*managedProjectSession, 0, len(m.sessions[token]))
+	for _, item := range m.sessions[token] {
+		if item != nil && item.session != nil {
+			entries = append(entries, item)
+		}
+	}
+	m.mu.Unlock()
+
+	results := make([]map[string]interface{}, 0, len(entries))
+	for _, entry := range entries {
+		err := entry.session.Keepalive()
+		if err != nil {
+			m.clearTokenProject(token, entry.projectType)
+		} else {
+			m.mu.Lock()
+			entry.lastUsedAt = time.Now()
+			m.mu.Unlock()
+		}
+		results = append(results, map[string]interface{}{
+			"project_type": entry.projectType,
+			"ok":           err == nil,
+		})
+	}
+	return results
 }
 
 func (m *projectSessionManager) get(token, projectType string) *managedProjectSession {
@@ -173,9 +203,7 @@ func (m *projectSessionManager) removeLocked(token, projectType string) {
 		delete(m.sessions, token)
 	}
 	if item != nil && item.session != nil {
-		go func(session project.Session) {
-			_ = session.Close()
-		}(item.session)
+		_ = item.session.Close()
 	}
 }
 
@@ -186,7 +214,7 @@ func (m *projectSessionManager) isExpiredLocked(item *managedProjectSession, use
 	if item.username != username || item.password != password {
 		return true
 	}
-	if ttl > 0 && now.Sub(item.loadedAt) >= ttl {
+	if ttl > 0 && now.Sub(item.lastUsedAt) >= ttl {
 		return true
 	}
 	return false
@@ -207,12 +235,12 @@ func loginFailureMessage(projectType string) string {
 	}
 }
 
-func (s *server) ensureProjectSession(u authedUser, projectType string, forceRelogin bool) (*managedProjectSession, bool, string, error) {
+func (s *server) ensureProjectSession(u authedUser, projectType string) (*managedProjectSession, bool, string, error) {
 	account, password, err := s.getProjectCredential(u.ID, projectType)
 	if err != nil {
 		return nil, false, "", err
 	}
-	return s.projectSessions.ensure(u, projectType, account, password, s.cfg.ProjectCacheTTL, forceRelogin)
+	return s.projectSessions.ensure(u, projectType, account, password, s.cfg.ProjectCacheTTL)
 }
 
 func (s *server) operateWithProjectSession(entry *managedProjectSession, action string, params map[string]interface{}) (projectResult, error) {

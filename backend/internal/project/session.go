@@ -1,6 +1,7 @@
 package project
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 type Session interface {
 	Operate(action string, params map[string]interface{}) (projectResult, error)
+	Keepalive() error
 	Close() error
 }
 
@@ -20,6 +22,11 @@ type adSession struct {
 
 func (s *adSession) Operate(action string, params map[string]interface{}) (projectResult, error) {
 	return adOperate(s.client, action, params), nil
+}
+
+func (s *adSession) Keepalive() error {
+	_, err := adSearchRaw(s.client, "a")
+	return err
 }
 
 func (s *adSession) Close() error {
@@ -34,6 +41,11 @@ func (s *printSession) Operate(action string, params map[string]interface{}) (pr
 	return printOperate(s.ctx, action, params), nil
 }
 
+func (s *printSession) Keepalive() error {
+	_, err := printSearchUserRaw(s.ctx, "fullname", "a")
+	return err
+}
+
 func (s *printSession) Close() error {
 	return nil
 }
@@ -44,6 +56,11 @@ type printNewSession struct {
 
 func (s *printNewSession) Operate(action string, params map[string]interface{}) (projectResult, error) {
 	return printNewOperate(s.ctx, action, params), nil
+}
+
+func (s *printNewSession) Keepalive() error {
+	_, err := printNewGetDeptList(s.ctx)
+	return err
 }
 
 func (s *printNewSession) Close() error {
@@ -88,6 +105,16 @@ func (s *vpnSession) Operate(action string, params map[string]interface{}) (proj
 		return result, nil
 	}
 	return vpnOperate(s.client, action, params), nil
+}
+
+func (s *vpnSession) Keepalive() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.client == nil {
+		return errors.New("vpn session closed")
+	}
+	_, err := vpnFetchSections(s.client)
+	return err
 }
 
 func (s *vpnSession) Close() error {

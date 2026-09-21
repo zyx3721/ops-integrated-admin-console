@@ -7,7 +7,7 @@ const IDLE_TTL_KEY = 'ops_idle_ttl_seconds';
 const WINDOW_CLOSE_META_KEY_PREFIX = 'ops_last_unload_meta:';
 const ACTIVE_BROWSER_TABS_KEY_PREFIX = 'ops_browser_active_tabs:';
 const PROJECT_CACHE_DEADLINE_KEY_PREFIX = 'ops_project_cache_deadline:';
-const PROJECT_CACHE_RELOGIN_LOCK_KEY_PREFIX = 'ops_project_cache_relogin_lock:';
+const PROJECT_CACHE_KEEPALIVE_LOCK_KEY_PREFIX = 'ops_project_cache_keepalive_lock:';
 
 type BrowserWindowCloseMeta = {
   reason: 'last_page_closed' | 'reopen_timeout';
@@ -99,9 +99,9 @@ export function getProjectCacheDeadlineKey(token: string): string {
   return value ? `${PROJECT_CACHE_DEADLINE_KEY_PREFIX}${value}` : '';
 }
 
-export function getProjectCacheReloginLockKey(token: string): string {
+export function getProjectCacheKeepaliveLockKey(token: string): string {
   const value = String(token || '').trim();
-  return value ? `${PROJECT_CACHE_RELOGIN_LOCK_KEY_PREFIX}${value}` : '';
+  return value ? `${PROJECT_CACHE_KEEPALIVE_LOCK_KEY_PREFIX}${value}` : '';
 }
 
 function normalizeApiBase(raw: string): string {
@@ -298,7 +298,7 @@ export const useAuthStore = defineStore('auth', {
     },
     clearSession() {
       const deadlineKey = getProjectCacheDeadlineKey(this.token);
-      const reloginLockKey = getProjectCacheReloginLockKey(this.token);
+      const keepaliveLockKey = getProjectCacheKeepaliveLockKey(this.token);
       const closeKey = getWindowCloseMetaKey(this.token);
       const activeTabsKey = getActiveBrowserTabsKey(this.token);
       this.token = '';
@@ -313,8 +313,8 @@ export const useAuthStore = defineStore('auth', {
       if (deadlineKey) {
         localStorage.removeItem(deadlineKey);
       }
-      if (reloginLockKey) {
-        localStorage.removeItem(reloginLockKey);
+      if (keepaliveLockKey) {
+        localStorage.removeItem(keepaliveLockKey);
       }
       if (closeKey) {
         localStorage.removeItem(closeKey);

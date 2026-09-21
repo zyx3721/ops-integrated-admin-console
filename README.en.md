@@ -35,14 +35,14 @@ One binary plus one Nginx config is all it takes; project credentials are isolat
 
 ---
 
-This is a frontend/backend-split system for enterprise intranet operations, combining a Go + SQLite3 backend with a Vue 3 + Naive UI console. It integrates AD, print and VPN project management with unified sign-in, per-admin credential isolation, project session reuse, async job execution, countdown-triggered re-login and operation audit logging. For the full API list, Nginx/HTTPS examples and troubleshooting, see the [full manual](docs/manual.md).
+This is a frontend/backend-split system for enterprise intranet operations, combining a Go + SQLite3 backend with a Vue 3 + Naive UI console. It integrates AD, print and VPN project management with unified sign-in, per-admin credential isolation, project session reuse, async job execution, countdown-triggered session keepalive and operation audit logging. For the full API list, Nginx/HTTPS examples and troubleshooting, see the [full manual](docs/manual.md).
 
 ## What it does
 
 - **Unified authentication and accounts** — admin registration, sign-in and password change; sessions are token + expiry based, and the system ships with **no default account** — the first admin is created through the register endpoint.
 - **Three projects in one console** — user management for AD, print and VPN systems: AD covers create, template-based bulk import, search, password reset, unlock, name/description changes and deletion; the new print system (CPMS) covers create, search, password reset, modify and delete with dynamically loaded department and role options; the legacy print (printhub) entry is disabled while its backend capabilities remain; VPN covers create, search, password change, status change and batch deletion with dynamically fetched parent-group options (on failure an error is shown and the dropdown stays empty; re-enter the page to retry), optionally deleting the matching account on the firewall as well.
 - **Credential isolation and encryption** — every admin maintains their own project credentials, invisible to others; passwords are stored encrypted with an `enc:v1:` prefix, with historical-key fallback for key rotation; saving credentials clears that project's session immediately so the next action re-validates.
-- **Session reuse and self-healing** — the first visit to a project establishes a session and later operations reuse it instead of signing in again; when the cache countdown expires the console re-authenticates silently; multiple windows in the same browser share one countdown; closing the page beyond the idle threshold clears all tokens and project sessions.
+- **Session reuse and keepalive** — the first visit to a project establishes a session and later operations reuse it instead of signing in again; when the cache countdown expires the console only keeps cached sessions alive silently instead of forcing a re-login; multiple windows in the same browser share one countdown; closing the page beyond the idle threshold clears all tokens and project sessions.
 - **Async job execution** — bulk operations return a `job_id` that the console polls for progress percentage, incremental log lines, result text and result item lists — built for long-running batch create/delete tasks.
 - **Operation audit log** — sign-in, registration, project loads and project operations (success or failure) are all recorded, with paginated queries (20/30/50/100/200 rows per page).
 - **Mobile support** — responsive layout: drawer navigation on narrow screens, a function selector on project pages, adaptive credential card columns and horizontal scrolling for log tables.
@@ -57,7 +57,7 @@ The same ops scenario, two ways of running it:
 | Resetting a VPN password | Sign in to the VPN console again | The project session is already reused — just act |
 | Credentials for each system | Scattered across personal notes | Isolated per admin, encrypted at rest |
 | Who did what | Three logs, three formats | One unified audit log for the full chain |
-| Session expiry | A mid-task error sends you back to square one | Silent re-login before the countdown expires |
+| Session expiry | A mid-task error sends you back to square one | Silent keepalive on countdown expiry keeps sessions usable |
 
 ## How it works
 
@@ -212,7 +212,7 @@ server {
 | `VPN_SSH_ADDR` | `vpn.example.internal` | SSH address of the VPN system |
 | `FIREWALL_SSH_ADDR` | `firewall.example.internal` | SSH address of the firewall, used for VPN-linked deletion |
 | `ADDR` | `:8080` | Backend HTTP listen address |
-| `PROJECT_CACHE_TTL_MINUTES` | `10` | Project session cache countdown |
+| `PROJECT_CACHE_TTL_MINUTES` | `10` | Project session idle timeout (also the console countdown) |
 | `SESSION_IDLE_TTL_MINUTES` | `60` | Idle timeout after the page closes; all tokens are cleared |
 | `CREDENTIAL_SECRET` | no safe default | Master key for credential encryption, 16+ random characters recommended |
 | `CREDENTIAL_SECRET_FALLBACKS` | optional | Historical keys for rotation compatibility, comma-separated |
@@ -230,8 +230,8 @@ Page close beyond the idle timeout clears tokens and project sessions
 ```
 
 - **Credential isolation** — project credentials are isolated per admin; each admin only sees and uses their own project accounts.
-- **Session reuse** — project sessions are cached per "token + project type"; `session_state` returns `first_login`, `reused` or `countdown_relogin` and the console visualizes it.
-- **Countdown and timeout** — `PROJECT_CACHE_TTL_MINUTES` drives the project session countdown with silent re-login on expiry; `SESSION_IDLE_TTL_MINUTES` drives the page-close timeout back to the sign-in page.
+- **Session reuse** — project sessions are cached per "token + project type"; `session_state` returns `first_login` or `reused` and the console visualizes it.
+- **Countdown and timeout** — `PROJECT_CACHE_TTL_MINUTES` drives the project session idle timeout and the console countdown; on expiry only a silent keepalive runs, without re-login; `SESSION_IDLE_TTL_MINUTES` drives the page-close timeout back to the sign-in page.
 - **Change defaults first** — replace `CREDENTIAL_SECRET` for production and serve over HTTPS via Nginx.
 - **Protect the data directory** — `backend/db/ops_admin.db` and `backend/.env` hold sensitive data; grant access only to the service account. Both are excluded in `.gitignore`.
 - **Back up regularly** — back up `backend/db/ops_admin.db` on a schedule.
@@ -260,7 +260,7 @@ Backend endpoints are prefixed with `/api` (health checks accept both `/health` 
 | Operation (sync) | POST | `/api/projects/{project}/operate` | yes | Run an action on the current project session |
 | Operation (async) | POST | `/api/projects/operate-async` | yes | Create an async job, returns `job_id` |
 | Job status | GET | `/api/projects/operate-async/{job_id}` | yes | Poll async progress and results |
-| Project re-login | POST | `/api/projects/relogin` | yes | Clear sessions and re-authenticate silently (`countdown_relogin`) |
+| Session keepalive | POST | `/api/projects/keepalive` | yes | Run read-only queries on cached sessions to keep them alive |
 | Audit log | GET | `/api/logs` | yes | Paginated operation log queries |
 
 Project operations take an `action` plus `params`: AD uses `add_user`, `batch_add_users`, `search_user`, `reset_password`, `unlock_user`, `modify_description`, `modify_name`, `delete_user`; the new print (CPMS) uses `add_user`, `search_user`, `get_user`, `reset_password`, `modify_user`, `delete_user`, `get_meta` (department and role options); legacy print uses `add_user`, `search_user`, `get_user`, `reset_password`, `modify_user`, `delete_user`; VPN uses `add_user`, `search_user`, `modify_password`, `modify_status`, `delete_users`, `get_sections` (parent-group options). For async request/response fields and log query parameters, see [chapter 8 of the full manual](docs/manual.md#八api-文档).
@@ -294,7 +294,7 @@ The current admin has not saved credentials for that project yet. Save them on t
 
 **Why does it not sign in to the project on every operation?**
 
-Project sessions are reused per "token + project type". As long as the credentials have not changed and `PROJECT_CACHE_TTL_MINUTES` has not expired, operations reuse the existing session; only the first visit, a revisit after credential changes, or a countdown-triggered silent re-login signs in again.
+Project sessions are reused per "token + project type". As long as the credentials have not changed and the session has been idle for less than `PROJECT_CACHE_TTL_MINUTES`, operations reuse the existing session; only the first visit, a revisit after credential changes, or a fresh sign-in after the session idles out signs in again. When the cache countdown expires, the console runs one silent read-only keepalive query on cached sessions only (no re-login, no new connections) to prevent project-side session timeouts from inactivity.
 
 **What happens when I reopen the page more than an hour after closing it?**
 
@@ -302,7 +302,7 @@ Once `SESSION_IDLE_TTL_MINUTES` is reached, the backend clears all tokens and pr
 
 **Several windows are open — whose countdown wins?**
 
-Windows in the same browser, same account and same token share one countdown; when any window triggers a re-login the others sync to the new state. Different browsers, private windows or fresh tokens after re-login count independently.
+Windows in the same browser, same account and same token share one countdown; when any window triggers a keepalive the others sync to the new state. Different browsers, private windows or fresh tokens after re-login count independently.
 
 **Garbled Chinese text in the console?**
 
@@ -355,7 +355,7 @@ ops-integrated-admin-console/
 | --- | --- |
 | [Quick start](#quick-start) | Run the backend and frontend locally, register the first admin |
 | [Deployment](#deployment) | Building from source, environment variables and the Nginx reverse proxy |
-| [Sessions and security](#sessions-and-security) | Credential encryption, session reuse, countdown and timeout |
+| [Sessions and security](#sessions-and-security) | Credential encryption, session reuse, keepalive and timeout |
 | [Full manual](docs/manual.md) | Complete API parameters, full Nginx/HTTPS examples, systemd and troubleshooting |
 | [简体中文 README](README.md) | The same content, in Chinese |
 

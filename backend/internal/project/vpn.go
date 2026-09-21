@@ -24,15 +24,6 @@ func vpnLogin(username, password, host string, port int) (*ssh.Client, error) {
 	return ssh.Dial("tcp", fmt.Sprintf("%s:%d", host, port), cfg)
 }
 
-func vpnLoginFromParams(p map[string]interface{}, host string) (*ssh.Client, error) {
-	account := strings.TrimSpace(toString(p["__vpn_account"]))
-	password := strings.TrimSpace(toString(p["__vpn_password"]))
-	if account == "" || password == "" {
-		return nil, fmt.Errorf("VPN 账号或密码未配置")
-	}
-	return vpnLogin(account, password, host, 22)
-}
-
 func vpnRun(client *ssh.Client, command string) (string, error) {
 	s, err := client.NewSession()
 	if err != nil {
@@ -300,13 +291,6 @@ func vpnDeleteOneUser(client *ssh.Client, username string, p map[string]interfac
 	if err != nil && strings.TrimSpace(out) == "" {
 		out, err = tryDelete(client)
 	}
-	if err != nil && strings.TrimSpace(out) == "" {
-		reopenCli, loginErr := vpnLoginFromParams(p, runtimeCfg.VPNSshAddr)
-		if loginErr == nil {
-			out, err = tryDelete(reopenCli)
-			_ = reopenCli.Close()
-		}
-	}
 
 	if vpnIsUserNotFound(out) {
 		return false, true, out, err
@@ -466,7 +450,6 @@ func vpnModifyPassword(client *ssh.Client, p map[string]interface{}) projectResu
 	n := strings.TrimSpace(toString(p["vpn_user"]))
 	desc := strings.TrimSpace(toString(p["description"]))
 	searchOut := ""
-	execClient := client
 
 	if desc != "" {
 		resolved, out, err := vpnFindUserByDescription(client, desc)
@@ -475,12 +458,6 @@ func vpnModifyPassword(client *ssh.Client, p map[string]interface{}) projectResu
 			return projectResult{OK: false, Message: "修改密码失败", Error: err.Error(), Data: map[string]interface{}{"output": out}}
 		}
 		n = resolved
-		reopenCli, err := vpnLoginFromParams(p, runtimeCfg.VPNSshAddr)
-		if err != nil {
-			return projectResult{OK: false, Message: "VPN 重新登录失败", Error: err.Error(), Data: map[string]interface{}{"output": out}}
-		}
-		defer reopenCli.Close()
-		execClient = reopenCli
 	}
 	if n == "" {
 		return projectResult{OK: false, Message: "修改密码失败", Error: "描述不能为空"}
@@ -494,7 +471,7 @@ func vpnModifyPassword(client *ssh.Client, p map[string]interface{}) projectResu
 		return projectResult{OK: false, Message: "密码格式不符合要求", Error: "密码至少8位，且包含大小写字母和数字"}
 	}
 
-	out, err := vpnRun(execClient, fmt.Sprintf("aaaa user user modify-info passwd %s index-key name index-value %s", pwd, n))
+	out, err := vpnRun(client, fmt.Sprintf("aaaa user user modify-info passwd %s index-key name index-value %s", pwd, n))
 	if err != nil && strings.TrimSpace(out) == "" {
 		return projectResult{OK: false, Message: "修改密码失败", Error: err.Error()}
 	}
@@ -519,7 +496,6 @@ func vpnModifyStatus(client *ssh.Client, p map[string]interface{}) projectResult
 	n := strings.TrimSpace(toString(p["vpn_user"]))
 	desc := strings.TrimSpace(toString(p["description"]))
 	searchOut := ""
-	execClient := client
 
 	if desc != "" {
 		resolved, out, err := vpnFindUserByDescription(client, desc)
@@ -528,12 +504,6 @@ func vpnModifyStatus(client *ssh.Client, p map[string]interface{}) projectResult
 			return projectResult{OK: false, Message: "修改状态失败", Error: err.Error(), Data: map[string]interface{}{"output": out}}
 		}
 		n = resolved
-		reopenCli, err := vpnLoginFromParams(p, runtimeCfg.VPNSshAddr)
-		if err != nil {
-			return projectResult{OK: false, Message: "VPN 重新登录失败", Error: err.Error(), Data: map[string]interface{}{"output": out}}
-		}
-		defer reopenCli.Close()
-		execClient = reopenCli
 	}
 	if n == "" {
 		return projectResult{OK: false, Message: "修改状态失败", Error: "描述不能为空"}
@@ -543,7 +513,7 @@ func vpnModifyStatus(client *ssh.Client, p map[string]interface{}) projectResult
 	invalid := vpnStatusToInvalid(status)
 	_, statusText := vpnInvalidToStatus(invalid)
 
-	out, err := vpnRun(execClient, fmt.Sprintf("aaaa user user modify-info invalid %s index-key name index-value %s", invalid, n))
+	out, err := vpnRun(client, fmt.Sprintf("aaaa user user modify-info invalid %s index-key name index-value %s", invalid, n))
 	if err != nil && strings.TrimSpace(out) == "" {
 		return projectResult{OK: false, Message: "修改状态失败", Error: err.Error()}
 	}

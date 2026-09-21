@@ -442,7 +442,7 @@ import {
 } from 'naive-ui';
 import {
   getProjectCacheDeadlineKey,
-  getProjectCacheReloginLockKey,
+  getProjectCacheKeepaliveLockKey,
   useAuthStore,
 } from '@/stores/auth';
 import { apiRequest, isAuthExpiredError } from '@/api/client';
@@ -490,7 +490,7 @@ type ActionForm = {
   resultItems: any[];
 };
 
-type ProjectSessionStateKey = 'idle' | 'first_login' | 'reused' | 'countdown_relogin';
+type ProjectSessionStateKey = 'idle' | 'first_login' | 'reused';
 type ProjectSessionSnapshot = {
   state: ProjectSessionStateKey;
   label: string;
@@ -531,9 +531,9 @@ const logPageSizeOptions = [20, 30, 50, 100, 200];
 const cacheTTLSeconds = ref(600);
 const cacheCountdownSeconds = ref(600);
 let cacheCountdownTimer: number | null = null;
-let reloginInProgress = false;
+let keepaliveInProgress = false;
 let windowCloseHandled = false;
-const cacheReloginLockMs = 15 * 1000;
+const cacheKeepaliveLockMs = 15 * 1000;
 const projectFieldFocused = ref(false);
 const selectedAction = reactive<Record<string, string>>({
   ad: '',
@@ -669,13 +669,12 @@ function credentialTitle(projectType: string): string {
 function projectSessionStateLabel(state: ProjectSessionStateKey): string {
   if (state === 'first_login') return '首次登录';
   if (state === 'reused') return '复用会话';
-  if (state === 'countdown_relogin') return '倒计时重登';
   return '未登录';
 }
 
 function normalizeProjectSessionState(raw: any): ProjectSessionStateKey {
   const state = String(raw || '').trim();
-  if (state === 'first_login' || state === 'reused' || state === 'countdown_relogin') {
+  if (state === 'first_login' || state === 'reused') {
     return state;
   }
   return 'idle';
@@ -1588,8 +1587,8 @@ function cacheDeadlineStorageKey() {
   return getProjectCacheDeadlineKey(auth.token);
 }
 
-function cacheReloginLockStorageKey() {
-  return getProjectCacheReloginLockKey(auth.token);
+function cacheKeepaliveLockStorageKey() {
+  return getProjectCacheKeepaliveLockKey(auth.token);
 }
 
 function readSharedCacheDeadline(): number {
@@ -1636,21 +1635,21 @@ function resetCacheCountdown() {
   setSharedCacheDeadline(Date.now() + cacheTTLSeconds.value * 1000);
 }
 
-function acquireCacheReloginLock(): boolean {
-  const key = cacheReloginLockStorageKey();
+function acquireCacheKeepaliveLock(): boolean {
+  const key = cacheKeepaliveLockStorageKey();
   if (!key) return false;
   const now = Date.now();
   const current = Number(localStorage.getItem(key) || 0);
   if (Number.isFinite(current) && current > now) {
     return false;
   }
-  const next = now + cacheReloginLockMs;
+  const next = now + cacheKeepaliveLockMs;
   localStorage.setItem(key, String(next));
   return Number(localStorage.getItem(key) || 0) === next;
 }
 
-function releaseCacheReloginLock() {
-  const key = cacheReloginLockStorageKey();
+function releaseCacheKeepaliveLock() {
+  const key = cacheKeepaliveLockStorageKey();
   if (!key) return;
   localStorage.removeItem(key);
 }
@@ -1658,8 +1657,8 @@ function releaseCacheReloginLock() {
 function handleStorageSync(event: StorageEvent) {
   if (!auth.token) return;
   const deadlineKey = cacheDeadlineStorageKey();
-  const reloginLockKey = cacheReloginLockStorageKey();
-  if (event.key === deadlineKey || event.key === reloginLockKey) {
+  const keepaliveLockKey = cacheKeepaliveLockStorageKey();
+  if (event.key === deadlineKey || event.key === keepaliveLockKey) {
     syncCacheCountdownFromDeadline();
   }
 }
@@ -1681,38 +1680,21 @@ async function loadAuthMeta() {
   }
 }
 
-async function reloginProjectsSilently() {
-  if (reloginInProgress) return;
-  if (!acquireCacheReloginLock()) {
+async function keepaliveProjectsSilently() {
+  if (keepaliveInProgress) return;
+  if (!acquireCacheKeepaliveLock()) {
     syncCacheCountdownFromDeadline();
     return;
   }
-  reloginInProgress = true;
+  keepaliveInProgress = true;
   try {
-    const data = await apiRequest('/api/projects/relogin', 'POST', {});
-    auth.clearLoadedProjects();
-    const items = Array.isArray(data?.items) ? data.items : [];
-    for (const item of items) {
-      const key = String(item?.project_type || '').trim();
-      if (!key) continue;
-      if (item?.ok) {
-        auth.markProjectLoaded(key);
-        if (key === 'vpn') {
-          clearVpnSectionsCache();
-        }
-        if (key === 'print_new') {
-          printNewMetaLoaded.value = false;
-        }
-        const state = normalizeProjectSessionState(item?.session_state) || 'countdown_relogin';
-        pushProjectSessionLog(key, state, `${credentialTitle(key)}项目会话已完成倒计时重登`);
-      }
-    }
+    await apiRequest('/api/projects/keepalive', 'POST', {});
   } catch (e) {
-    // silent refresh
+    // silent keepalive
   } finally {
-    reloginInProgress = false;
+    keepaliveInProgress = false;
     resetCacheCountdown();
-    releaseCacheReloginLock();
+    releaseCacheKeepaliveLock();
   }
 }
 
@@ -1728,7 +1710,7 @@ function startCacheCountdownTimer() {
     if (cacheCountdownSeconds.value > 0) {
       return;
     }
-    await reloginProjectsSilently();
+    await keepaliveProjectsSilently();
   }, 1000);
 }
 
@@ -2591,12 +2573,6 @@ onBeforeUnmount(() => {
   border-color: #c7dfd8;
   background: #edf8f4;
   color: #16745e;
-}
-
-.session-state-badge--countdown_relogin {
-  border-color: #d8d0ee;
-  background: #f5f1fd;
-  color: #5b47a6;
 }
 
 .session-visual__logs {
