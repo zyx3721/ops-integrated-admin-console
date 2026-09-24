@@ -1,5 +1,6 @@
 ﻿# 环境变量
 .env
+.env.10.22.50.250
 .env.local
 .env.*.local
 .env.development
