@@ -80,6 +80,8 @@ ops-integrated-admin-console
 │     │  ├─ auth_sessions.go
 │     │  ├─ project_bridge.go
 │     │  └─ session_manager.go
+│     ├─ buildinfo
+│     │  └─ buildinfo.go
 │     └─ project
 │        ├─ common.go
 │        ├─ ad.go
@@ -414,6 +416,22 @@ systemctl enable --now ops-backend
 ```
 
 后端服务默认运行在 `http://localhost:8080` ，如需指定端口，请修改环境变量文件内的 `ADDR` 参数。
+
+后端同时支持命令行参数，显式传入的参数优先于环境变量与 `.env` 文件；`./ops-admin-console -v` 可查看版本信息（版本、commit、构建时间），`./ops-admin-console -h` 查看全部参数：
+
+| 参数 | 等价环境变量 | 说明 |
+| --- | --- | --- |
+| `-addr` | `ADDR` | 后端 HTTP 监听地址 |
+| `-ad-api-url` | `AD_API_URL` | AD 项目后端接口基础地址 |
+| `-print-api-url` | `PRINT_API_URL` | 旧打印项目后端接口基础地址 |
+| `-print-new-api-url` | `PRINT_NEW_API_URL` | 新打印（CPMS）项目接口基础地址 |
+| `-vpn-ssh-addr` | `VPN_SSH_ADDR` | VPN 系统 SSH 登录地址 |
+| `-firewall-ssh-addr` | `FIREWALL_SSH_ADDR` | 防火墙 SSH 地址，VPN 联动删除时使用 |
+| `-credential-secret` | `CREDENTIAL_SECRET` | 凭据加密主密钥 |
+| `-project-cache-ttl` | `PROJECT_CACHE_TTL_MINUTES` | 项目会话空闲超时时长（分钟） |
+| `-session-idle-ttl` | `SESSION_IDLE_TTL_MINUTES` | 页面关闭空闲超时时长（分钟） |
+| `-env` | 无 | 指定 `.env` 配置文件路径 |
+| `-v`、`-version` | 无 | 显示版本信息并退出 |
 
 ## 7.3 前端构建与配置
 

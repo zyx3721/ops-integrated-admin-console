@@ -66,10 +66,10 @@ detect_arch() {
     esac
 }
 
-# get_current_version 从安装目录 .version 记录文件读取当前已部署的版本号
+# get_current_version 通过 ops-admin-console -v 读取当前已部署的版本号
 get_current_version() {
-    if [ -f "$INSTALL_DIR/.version" ]; then
-        CURRENT_VERSION=$(head -n1 "$INSTALL_DIR/.version" 2>/dev/null | tr -d '[:space:]')
+    if [ -x "$INSTALL_DIR/ops-admin-console" ]; then
+        CURRENT_VERSION=$("$INSTALL_DIR/ops-admin-console" -v 2>/dev/null | head -n1 | awk '{print $2}')
     fi
 }
 
@@ -336,9 +336,8 @@ start_services() {
     [ $ok -eq 0 ] && rollback
     rm -f "$INSTALL_DIR/ops-admin-console.bak"
     rm -rf "$INSTALL_DIR/dist.bak"
-    printf '%s\n' "$TARGET_TAG" > "$INSTALL_DIR/.version" || echo_log_warn "版本记录文件 .version 写入失败"
     local new_version
-    new_version=$(head -n1 "$INSTALL_DIR/.version" 2>/dev/null | tr -d '[:space:]')
+    new_version=$("$INSTALL_DIR/ops-admin-console" -v 2>/dev/null | head -n1 | awk '{print $2}')
     echo_log_info "\033[33m更新完成，当前版本: ${new_version:-$TARGET_TAG}\033[0m"
 }
 

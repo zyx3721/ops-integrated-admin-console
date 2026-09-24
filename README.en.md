@@ -217,6 +217,24 @@ server {
 | `CREDENTIAL_SECRET` | no safe default | Master key for credential encryption, 16+ random characters recommended |
 | `CREDENTIAL_SECRET_FALLBACKS` | optional | Historical keys for rotation compatibility, comma-separated |
 
+**Backend command-line flags**
+
+The backend also accepts command-line flags; an explicitly passed flag takes precedence over environment variables and the `.env` file. `./ops-admin-console -v` prints version info (version, commit, build date), and `./ops-admin-console -h` lists all flags:
+
+| Flag | Equivalent environment variable | Description |
+| --- | --- | --- |
+| `-addr` | `ADDR` | Backend HTTP listen address |
+| `-ad-api-url` | `AD_API_URL` | Base URL of the AD project backend |
+| `-print-api-url` | `PRINT_API_URL` | Base URL of the legacy print project backend |
+| `-print-new-api-url` | `PRINT_NEW_API_URL` | Base URL of the new print (CPMS) project |
+| `-vpn-ssh-addr` | `VPN_SSH_ADDR` | SSH address of the VPN system |
+| `-firewall-ssh-addr` | `FIREWALL_SSH_ADDR` | SSH address of the firewall, used for VPN-linked deletion |
+| `-credential-secret` | `CREDENTIAL_SECRET` | Master key for credential encryption |
+| `-project-cache-ttl` | `PROJECT_CACHE_TTL_MINUTES` | Project session idle timeout (minutes) |
+| `-session-idle-ttl` | `SESSION_IDLE_TTL_MINUTES` | Idle timeout after the page closes (minutes) |
+| `-env` | none | Path to a custom `.env` file |
+| `-v` / `-version` | none | Print version info and exit |
+
 ## Sessions and security
 
 ```text
@@ -316,9 +334,10 @@ For anything else, see [chapter 10 of the full manual](docs/manual.md#十常见�
 ```text
 ops-integrated-admin-console/
 ├── backend/                 Go backend
-│   ├── main.go              Entry point, route registration and bootstrap
+│   ├── main.go              Entry point, command-line flags and version info
 │   ├── internal/
 │   │   ├── runtime/         Runtime orchestration: config, database, HTTP handlers, async jobs, auth and session management
+│   │   ├── buildinfo/       Build info variables injected by CI via -ldflags -X on release
 │   │   └── project/         Project adapters: AD / legacy print / new print (CPMS) / VPN sign-in and operations
 │   ├── db/                  SQLite database file (generated at runtime)
 │   ├── data/                AD bulk templates and uploaded files

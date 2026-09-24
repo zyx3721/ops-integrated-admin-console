@@ -9,10 +9,12 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
 
+	"ops-admin-backend/internal/buildinfo"
 	"ops-admin-backend/internal/project"
 
 	_ "modernc.org/sqlite"
@@ -121,8 +123,23 @@ var runtimeCfg appConfig
 const credentialCipherPrefix = "enc:v1:"
 const browserCloseLogGracePeriod = 3 * time.Second
 
+// Run 按默认 .env 路径启动服务
 func Run() {
-	loadEnvFiles(".env", "../.env")
+	RunWithOptions("", nil)
+}
+
+// RunWithOptions 按自定义 .env 路径与命令行参数覆盖启动服务，命令行参数优先于环境变量与 .env
+func RunWithOptions(envFile string, overrides map[string]string) {
+	if envFile != "" {
+		loadEnvFiles(envFile, ".env", "../.env")
+	} else {
+		loadEnvFiles(".env", "../.env")
+	}
+	for key, val := range overrides {
+		if strings.TrimSpace(val) != "" {
+			_ = os.Setenv(key, strings.TrimSpace(val))
+		}
+	}
 	cfg := loadAppConfig()
 	runtimeCfg = cfg
 	project.SetConfig(project.Config{
@@ -180,7 +197,7 @@ func Run() {
 		}
 	}()
 
-	log.Printf("backend started on %s, sqlite=%s", addr, dbPath)
+	log.Printf("backend %s started on %s, sqlite=%s", buildinfo.Version, addr, dbPath)
 
 	select {
 	case err := <-serverErr:
