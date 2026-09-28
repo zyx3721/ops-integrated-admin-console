@@ -3,11 +3,10 @@ package project
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"sync"
-
-	"golang.org/x/crypto/ssh"
 )
 
 type Session interface {
@@ -72,7 +71,7 @@ type vpnSession struct {
 	username string
 	password string
 	host     string
-	client   *ssh.Client
+	shell    *vpnShell
 }
 
 func newVPNSession(username, password, host string) (*vpnSession, error) {
@@ -80,11 +79,16 @@ func newVPNSession(username, password, host string) (*vpnSession, error) {
 	if err != nil {
 		return nil, err
 	}
+	shell, err := newVPNShell(client)
+	if err != nil {
+		_ = client.Close()
+		return nil, err
+	}
 	return &vpnSession{
 		username: username,
 		password: password,
 		host:     host,
-		client:   client,
+		shell:    shell,
 	}, nil
 }
 
@@ -92,11 +96,11 @@ func (s *vpnSession) Operate(action string, params map[string]interface{}) (proj
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if err := s.ensureClientLocked(); err != nil {
+	if err := s.ensureShellLocked(); err != nil {
 		return projectResult{}, err
 	}
 
-	result := vpnOperate(s.client, action, params)
+	result := vpnOperate(s, action, params)
 	if !shouldReconnectVPNResult(result) {
 		return result, nil
 	}
@@ -104,47 +108,81 @@ func (s *vpnSession) Operate(action string, params map[string]interface{}) (proj
 	if err := s.reconnectLocked(); err != nil {
 		return result, nil
 	}
-	return vpnOperate(s.client, action, params), nil
+	return vpnOperate(s, action, params), nil
 }
 
 func (s *vpnSession) Keepalive() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.client == nil {
-		return errors.New("vpn session closed")
+	if err := s.ensureShellLocked(); err != nil {
+		return err
 	}
-	_, err := vpnFetchSections(s.client)
+	_, err := vpnFetchSections(s)
 	return err
+}
+
+// run 供 vpnOperate 下发单条命令；连接失效时自动重建 shell 并重试一次
+func (s *vpnSession) run(command string) (string, error) {
+	if s.shell == nil {
+		if err := s.reconnectLocked(); err != nil {
+			return "", err
+		}
+	}
+	out, err := s.shell.run(command)
+	if err == nil || !isVPNConnError(err) {
+		return out, err
+	}
+	if rerr := s.reconnectLocked(); rerr != nil {
+		return out, err
+	}
+	return s.shell.run(command)
+}
+
+// isVPNConnError 判断错误是否属于连接失效，需要重建 shell 后重试
+func isVPNConnError(err error) bool {
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return true
+	}
+	text := strings.ToLower(err.Error())
+	return strings.Contains(text, "eof") ||
+		strings.Contains(text, "broken pipe") ||
+		strings.Contains(text, "connection reset") ||
+		strings.Contains(text, "closed network connection")
 }
 
 func (s *vpnSession) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.client == nil {
+	if s.shell == nil {
 		return nil
 	}
-	err := s.client.Close()
-	s.client = nil
+	err := s.shell.Close()
+	s.shell = nil
 	return err
 }
 
-func (s *vpnSession) ensureClientLocked() error {
-	if s.client != nil {
+func (s *vpnSession) ensureShellLocked() error {
+	if s.shell != nil {
 		return nil
 	}
 	return s.reconnectLocked()
 }
 
 func (s *vpnSession) reconnectLocked() error {
-	if s.client != nil {
-		_ = s.client.Close()
-		s.client = nil
+	if s.shell != nil {
+		_ = s.shell.Close()
+		s.shell = nil
 	}
 	client, err := vpnLogin(s.username, s.password, s.host, 22)
 	if err != nil {
 		return err
 	}
-	s.client = client
+	shell, err := newVPNShell(client)
+	if err != nil {
+		_ = client.Close()
+		return err
+	}
+	s.shell = shell
 	return nil
 }
 

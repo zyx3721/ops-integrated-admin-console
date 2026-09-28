@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"sync"
+
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/text/encoding/simplifiedchinese"
 	"golang.org/x/text/transform"
@@ -24,33 +26,51 @@ func vpnLogin(username, password, host string, port int) (*ssh.Client, error) {
 	return ssh.Dial("tcp", fmt.Sprintf("%s:%d", host, port), cfg)
 }
 
-func vpnRun(client *ssh.Client, command string) (string, error) {
+// vpnCommandRunner 抽象 VPN CLI 命令的下发通道
+type vpnCommandRunner interface {
+	run(command string) (string, error)
+}
+
+// vpnShell 持有 SSH 连接上的常驻交互式 shell；天融信设备要求命令顺序下发到同一 shell，channel 反复开关会被设备端断开连接
+type vpnShell struct {
+	client  *ssh.Client
+	session *ssh.Session
+	stdin   io.WriteCloser
+	chunks  chan []byte
+}
+
+// newVPNShell 在既有 SSH 连接上打开 PTY 交互 shell 并排空登录横幅
+func newVPNShell(client *ssh.Client) (*vpnShell, error) {
 	s, err := client.NewSession()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	defer s.Close()
-
 	if err = s.RequestPty("vt100", 40, 120, ssh.TerminalModes{}); err != nil {
-		return "", err
+		_ = s.Close()
+		return nil, err
 	}
 	stdin, err := s.StdinPipe()
 	if err != nil {
-		return "", err
+		_ = s.Close()
+		return nil, err
 	}
 	stdout, err := s.StdoutPipe()
 	if err != nil {
-		return "", err
+		_ = s.Close()
+		return nil, err
 	}
 	stderr, err := s.StderrPipe()
 	if err != nil {
-		return "", err
+		_ = s.Close()
+		return nil, err
 	}
 	if err = s.Shell(); err != nil {
-		return "", err
+		_ = s.Close()
+		return nil, err
 	}
 
-	chunkCh := make(chan []byte, 128)
+	chunks := make(chan []byte, 128)
+	var once sync.Once
 	readPipe := func(r io.Reader) {
 		buf := make([]byte, 4096)
 		for {
@@ -58,9 +78,10 @@ func vpnRun(client *ssh.Client, command string) (string, error) {
 			if n > 0 {
 				one := make([]byte, n)
 				copy(one, buf[:n])
-				chunkCh <- one
+				chunks <- one
 			}
 			if er != nil {
+				once.Do(func() { close(chunks) })
 				return
 			}
 		}
@@ -68,41 +89,78 @@ func vpnRun(client *ssh.Client, command string) (string, error) {
 	go readPipe(stdout)
 	go readPipe(stderr)
 
-	collect := func(quiet, maxWait time.Duration, handlePager bool) []byte {
-		var out bytes.Buffer
-		quietTimer := time.NewTimer(quiet)
-		defer quietTimer.Stop()
-		deadline := time.Now().Add(maxWait)
-		for {
-			if time.Now().After(deadline) {
-				return out.Bytes()
-			}
-			select {
-			case chunk := <-chunkCh:
-				if handlePager && bytes.Contains(chunk, []byte("--More--")) {
-					chunk = bytes.ReplaceAll(chunk, []byte("--More--"), []byte(""))
-					_, _ = stdin.Write([]byte(" "))
-				}
-				_, _ = out.Write(chunk)
-				if !quietTimer.Stop() {
-					select {
-					case <-quietTimer.C:
-					default:
-					}
-				}
-				quietTimer.Reset(quiet)
-			case <-quietTimer.C:
-				return out.Bytes()
-			}
-		}
-	}
+	shell := &vpnShell{client: client, session: s, stdin: stdin, chunks: chunks}
+	shell.drain(200*time.Millisecond, 3*time.Second)
+	return shell, nil
+}
 
-	_ = collect(200*time.Millisecond, 1500*time.Millisecond, false)
-	if _, err = stdin.Write([]byte(command + "\n")); err != nil {
+// run 向常驻 shell 下发一条命令并收集输出；输出为空且输出通道已关闭时视为连接失效
+func (v *vpnShell) run(command string) (string, error) {
+	if len(v.chunks) > 0 {
+		v.collect(150*time.Millisecond, 600*time.Millisecond)
+	}
+	if _, err := v.stdin.Write([]byte(command + "\n")); err != nil {
 		return "", err
 	}
-	raw := collect(1200*time.Millisecond, 20*time.Second, true)
+	raw := v.collect(1200*time.Millisecond, 20*time.Second)
+	if len(raw) == 0 && v.chunksClosed() {
+		return "", io.EOF
+	}
 	return vpnDecodeOutput(raw), nil
+}
+
+// drain 排空 shell 中尚未消费的残留输出
+func (v *vpnShell) drain(quiet, maxWait time.Duration) {
+	v.collect(quiet, maxWait)
+}
+
+// collect 持续收集 shell 输出，静默 quiet 或到达 maxWait 即返回
+func (v *vpnShell) collect(quiet, maxWait time.Duration) []byte {
+	var out bytes.Buffer
+	quietTimer := time.NewTimer(quiet)
+	defer quietTimer.Stop()
+	deadline := time.Now().Add(maxWait)
+	for {
+		if time.Now().After(deadline) {
+			return out.Bytes()
+		}
+		select {
+		case chunk, ok := <-v.chunks:
+			if !ok {
+				return out.Bytes()
+			}
+			if bytes.Contains(chunk, []byte("--More--")) {
+				chunk = bytes.ReplaceAll(chunk, []byte("--More--"), []byte(""))
+				_, _ = v.stdin.Write([]byte(" "))
+			}
+			_, _ = out.Write(chunk)
+			if !quietTimer.Stop() {
+				select {
+				case <-quietTimer.C:
+				default:
+				}
+			}
+			quietTimer.Reset(quiet)
+		case <-quietTimer.C:
+			return out.Bytes()
+		}
+	}
+}
+
+// chunksClosed 以非阻塞方式判断输出通道是否已因连接失效而关闭
+func (v *vpnShell) chunksClosed() bool {
+	select {
+	case _, ok := <-v.chunks:
+		return !ok
+	default:
+		return false
+	}
+}
+
+// Close 关闭常驻 shell 及其底层 SSH 连接
+func (v *vpnShell) Close() error {
+	_ = v.session.Close()
+	return v.client.Close()
 }
 
 func vpnDecodeOutput(raw []byte) string {
@@ -194,8 +252,8 @@ func vpnParseGroupTree(jsonText string) []string {
 	return sections
 }
 
-func vpnFetchSections(client *ssh.Client) ([]string, error) {
-	out, err := vpnRun(client, vpnGroupTreeCommand())
+func vpnFetchSections(runner vpnCommandRunner) ([]string, error) {
+	out, err := runner.run(vpnGroupTreeCommand())
 	if err != nil && strings.TrimSpace(out) == "" {
 		return nil, err
 	}
@@ -206,8 +264,8 @@ func vpnFetchSections(client *ssh.Client) ([]string, error) {
 	return sections, nil
 }
 
-func vpnGetSections(client *ssh.Client, p map[string]interface{}) projectResult {
-	sections, err := vpnFetchSections(client)
+func vpnGetSections(runner vpnCommandRunner, p map[string]interface{}) projectResult {
+	sections, err := vpnFetchSections(runner)
 	if err != nil {
 		return projectResult{OK: false, Message: "获取所属父组失败", Error: err.Error()}
 	}
@@ -281,15 +339,11 @@ func vpnFormatSearchItemLog(item vpnSearchItem) string {
 	)
 }
 
-func vpnDeleteOneUser(client *ssh.Client, username string, p map[string]interface{}) (bool, bool, string, error) {
+func vpnDeleteOneUser(runner vpnCommandRunner, username string, p map[string]interface{}) (bool, bool, string, error) {
 	cmd := fmt.Sprintf("aaaa user user delete index-key name index-value %s", username)
-	tryDelete := func(cli *ssh.Client) (string, error) {
-		return vpnRun(cli, cmd)
-	}
-
-	out, err := tryDelete(client)
+	out, err := runner.run(cmd)
 	if err != nil && strings.TrimSpace(out) == "" {
-		out, err = tryDelete(client)
+		out, err = runner.run(cmd)
 	}
 
 	if vpnIsUserNotFound(out) {
@@ -339,20 +393,20 @@ func vpnBuildSearchResult(out string) ([]vpnSearchItem, string) {
 	return items, b.String()
 }
 
-func vpnOperate(client *ssh.Client, action string, p map[string]interface{}) projectResult {
+func vpnOperate(runner vpnCommandRunner, action string, p map[string]interface{}) projectResult {
 	switch action {
 	case "add_user":
-		return vpnAddUser(client, p)
+		return vpnAddUser(runner, p)
 	case "search_user":
-		return vpnSearchUser(client, p)
+		return vpnSearchUser(runner, p)
 	case "modify_password":
-		return vpnModifyPassword(client, p)
+		return vpnModifyPassword(runner, p)
 	case "modify_status":
-		return vpnModifyStatus(client, p)
+		return vpnModifyStatus(runner, p)
 	case "delete_users":
-		return vpnDeleteUsers(client, p)
+		return vpnDeleteUsers(runner, p)
 	case "get_sections":
-		return vpnGetSections(client, p)
+		return vpnGetSections(runner, p)
 	case "export_excel":
 		return projectResult{OK: false, Message: "VPN 功能暂不支持导出 Excel", Error: "暂不支持导出功能"}
 	default:
@@ -360,7 +414,7 @@ func vpnOperate(client *ssh.Client, action string, p map[string]interface{}) pro
 	}
 }
 
-func vpnAddUser(client *ssh.Client, p map[string]interface{}) projectResult {
+func vpnAddUser(runner vpnCommandRunner, p map[string]interface{}) projectResult {
 	n := strings.TrimSpace(toString(p["vpn_user"]))
 	sec := strings.TrimSpace(toString(p["section"]))
 	if sec == "" {
@@ -386,7 +440,7 @@ func vpnAddUser(client *ssh.Client, p map[string]interface{}) projectResult {
 
 	invalid := vpnStatusToInvalid(status)
 	cmd := fmt.Sprintf("aaaa user user add name %s invalid %s group %s passwd %s description '%s' mail %s inherit-role yes", n, invalid, sec, pwd, vpnCleanDescription(desc), mail)
-	out, err := vpnRun(client, cmd)
+	out, err := runner.run(cmd)
 	if err != nil && strings.TrimSpace(out) == "" {
 		return projectResult{OK: false, Message: "新增用户失败", Error: err.Error()}
 	}
@@ -401,12 +455,12 @@ func vpnAddUser(client *ssh.Client, p map[string]interface{}) projectResult {
 	return projectResult{OK: true, Message: "新增用户成功", Data: map[string]interface{}{"vpn_user": n, "passwd": pwd, "output": out, "log_text": logText}}
 }
 
-func vpnSearchUser(client *ssh.Client, p map[string]interface{}) projectResult {
+func vpnSearchUser(runner vpnCommandRunner, p map[string]interface{}) projectResult {
 	desc := strings.TrimSpace(toString(p["description"]))
 	if desc == "" {
 		return projectResult{OK: false, Message: "查询用户失败", Error: "描述不能为空"}
 	}
-	out, err := vpnRun(client, fmt.Sprintf("aaaa user user search key-word description show-type page key-value '%s'", vpnCleanDescription(desc)))
+	out, err := runner.run(fmt.Sprintf("aaaa user user search key-word description show-type page key-value '%s'", vpnCleanDescription(desc)))
 	if err != nil && strings.TrimSpace(out) == "" {
 		return projectResult{OK: false, Message: "查询用户失败", Error: err.Error()}
 	}
@@ -428,12 +482,12 @@ func vpnSearchUser(client *ssh.Client, p map[string]interface{}) projectResult {
 	return projectResult{OK: true, Message: fmt.Sprintf("查询完成，共 %d 条", len(items)), Data: map[string]interface{}{"items": items, "raw": out, "log_text": logText}}
 }
 
-func vpnFindUserByDescription(client *ssh.Client, description string) (string, string, error) {
+func vpnFindUserByDescription(runner vpnCommandRunner, description string) (string, string, error) {
 	desc := strings.TrimSpace(description)
 	if desc == "" {
 		return "", "", fmt.Errorf("描述不能为空")
 	}
-	out, err := vpnRun(client, fmt.Sprintf("aaaa user user search key-word description show-type page key-value '%s'", vpnCleanDescription(desc)))
+	out, err := runner.run(fmt.Sprintf("aaaa user user search key-word description show-type page key-value '%s'", vpnCleanDescription(desc)))
 	if err != nil && strings.TrimSpace(out) == "" {
 		return "", out, err
 	}
@@ -446,13 +500,13 @@ func vpnFindUserByDescription(client *ssh.Client, description string) (string, s
 	return "", out, fmt.Errorf("未找到匹配描述的用户")
 }
 
-func vpnModifyPassword(client *ssh.Client, p map[string]interface{}) projectResult {
+func vpnModifyPassword(runner vpnCommandRunner, p map[string]interface{}) projectResult {
 	n := strings.TrimSpace(toString(p["vpn_user"]))
 	desc := strings.TrimSpace(toString(p["description"]))
 	searchOut := ""
 
 	if desc != "" {
-		resolved, out, err := vpnFindUserByDescription(client, desc)
+		resolved, out, err := vpnFindUserByDescription(runner, desc)
 		searchOut = out
 		if err != nil {
 			return projectResult{OK: false, Message: "修改密码失败", Error: err.Error(), Data: map[string]interface{}{"output": out}}
@@ -471,7 +525,7 @@ func vpnModifyPassword(client *ssh.Client, p map[string]interface{}) projectResu
 		return projectResult{OK: false, Message: "密码格式不符合要求", Error: "密码至少8位，且包含大小写字母和数字"}
 	}
 
-	out, err := vpnRun(client, fmt.Sprintf("aaaa user user modify-info passwd %s index-key name index-value %s", pwd, n))
+	out, err := runner.run(fmt.Sprintf("aaaa user user modify-info passwd %s index-key name index-value %s", pwd, n))
 	if err != nil && strings.TrimSpace(out) == "" {
 		return projectResult{OK: false, Message: "修改密码失败", Error: err.Error()}
 	}
@@ -492,13 +546,13 @@ func vpnModifyPassword(client *ssh.Client, p map[string]interface{}) projectResu
 	return projectResult{OK: true, Message: "修改密码成功", Data: map[string]interface{}{"vpn_user": n, "passwd": pwd, "output": out, "search_output": searchOut, "log_text": logText}}
 }
 
-func vpnModifyStatus(client *ssh.Client, p map[string]interface{}) projectResult {
+func vpnModifyStatus(runner vpnCommandRunner, p map[string]interface{}) projectResult {
 	n := strings.TrimSpace(toString(p["vpn_user"]))
 	desc := strings.TrimSpace(toString(p["description"]))
 	searchOut := ""
 
 	if desc != "" {
-		resolved, out, err := vpnFindUserByDescription(client, desc)
+		resolved, out, err := vpnFindUserByDescription(runner, desc)
 		searchOut = out
 		if err != nil {
 			return projectResult{OK: false, Message: "修改状态失败", Error: err.Error(), Data: map[string]interface{}{"output": out}}
@@ -513,7 +567,7 @@ func vpnModifyStatus(client *ssh.Client, p map[string]interface{}) projectResult
 	invalid := vpnStatusToInvalid(status)
 	_, statusText := vpnInvalidToStatus(invalid)
 
-	out, err := vpnRun(client, fmt.Sprintf("aaaa user user modify-info invalid %s index-key name index-value %s", invalid, n))
+	out, err := runner.run(fmt.Sprintf("aaaa user user modify-info invalid %s index-key name index-value %s", invalid, n))
 	if err != nil && strings.TrimSpace(out) == "" {
 		return projectResult{OK: false, Message: "修改状态失败", Error: err.Error()}
 	}
@@ -528,7 +582,7 @@ func vpnModifyStatus(client *ssh.Client, p map[string]interface{}) projectResult
 	return projectResult{OK: true, Message: "修改状态成功", Data: map[string]interface{}{"vpn_user": n, "status": status, "output": out, "search_output": searchOut, "log_text": logText}}
 }
 
-func vpnDeleteUsers(client *ssh.Client, p map[string]interface{}) projectResult {
+func vpnDeleteUsers(runner vpnCommandRunner, p map[string]interface{}) projectResult {
 	users := normalizeUsers(p["vpn_users"])
 	if len(users) == 0 {
 		users = normalizeUsers(p["vpn_user"])
@@ -547,7 +601,7 @@ func vpnDeleteUsers(client *ssh.Client, p map[string]interface{}) projectResult 
 	progressStep := 0
 
 	for _, u := range users {
-		ok, notFound, finalOut, finalErr := vpnDeleteOneUser(client, u, p)
+		ok, notFound, finalOut, finalErr := vpnDeleteOneUser(runner, u, p)
 		if ok {
 			okCount++
 			logs = append(logs, fmt.Sprintf("用户 %s 删除成功！", u))
@@ -582,28 +636,9 @@ func vpnDeleteUsers(client *ssh.Client, p map[string]interface{}) projectResult 
 			data["remote_error"] = msg
 		} else {
 			rlogs = append(rlogs, "", "正在前往防火墙系统执行删除vpn用户....", "")
-			rcli, loginErr := vpnLogin(fwAccount, fwPassword, runtimeCfg.FirewallSSHAddr, 22)
-			if loginErr != nil {
-				rlogs = append(rlogs, "远程防火墙系统失败！请检查用户名密码或访问权限！")
-				for _, u := range users {
-					ritems = append(ritems, map[string]interface{}{"vpn_user": u, "ok": false, "output": "", "error": errString(loginErr)})
-				}
-			} else {
-				for _, u := range users {
-					out, err := vpnRun(rcli, fmt.Sprintf("aaaa user user delete index-key name index-value %s", u))
-					rok := vpnDeleteLooksSuccess(out)
-					notFound := vpnIsUserNotFound(out)
-					if rok {
-						rlogs = append(rlogs, fmt.Sprintf("用户 %s 删除成功！", u))
-					} else if notFound {
-						rlogs = append(rlogs, fmt.Sprintf("删除失败！用户 %s 不存在！", u))
-					} else {
-						rlogs = append(rlogs, fmt.Sprintf("删除失败！用户 %s 删除异常！", u))
-					}
-					ritems = append(ritems, map[string]interface{}{"vpn_user": u, "ok": rok, "output": out, "error": errString(err)})
-				}
-				_ = rcli.Close()
-			}
+			fritems, flogs := vpnRemoteFirewallDelete(users, fwAccount, fwPassword)
+			ritems = append(ritems, fritems...)
+			rlogs = append(rlogs, flogs...)
 		}
 
 		data["remote_items"] = ritems
@@ -616,4 +651,42 @@ func vpnDeleteUsers(client *ssh.Client, p map[string]interface{}) projectResult 
 	logs = append(logs, "")
 	data["log_text"] = strings.Join(logs, "\n")
 	return projectResult{OK: true, Message: fmt.Sprintf("删除完成 %d/%d", okCount, len(users)), Data: data}
+}
+
+// vpnRemoteFirewallDelete 登录防火墙建立常驻 shell 后批量删除 VPN 账户，返回逐用户结果与用户可见日志
+func vpnRemoteFirewallDelete(users []string, fwAccount, fwPassword string) ([]map[string]interface{}, []string) {
+	ritems := make([]map[string]interface{}, 0, len(users))
+	rlogs := make([]string, 0, len(users)+2)
+	rcli, loginErr := vpnLogin(fwAccount, fwPassword, runtimeCfg.FirewallSSHAddr, 22)
+	if loginErr != nil {
+		rlogs = append(rlogs, "远程防火墙系统失败！请检查用户名密码或访问权限！")
+		for _, u := range users {
+			ritems = append(ritems, map[string]interface{}{"vpn_user": u, "ok": false, "output": "", "error": errString(loginErr)})
+		}
+		return ritems, rlogs
+	}
+	rshell, shellErr := newVPNShell(rcli)
+	if shellErr != nil {
+		rlogs = append(rlogs, "远程防火墙系统失败！请检查用户名密码或访问权限！")
+		for _, u := range users {
+			ritems = append(ritems, map[string]interface{}{"vpn_user": u, "ok": false, "output": "", "error": errString(shellErr)})
+		}
+		_ = rcli.Close()
+		return ritems, rlogs
+	}
+	for _, u := range users {
+		out, err := rshell.run(fmt.Sprintf("aaaa user user delete index-key name index-value %s", u))
+		rok := vpnDeleteLooksSuccess(out)
+		notFound := vpnIsUserNotFound(out)
+		if rok {
+			rlogs = append(rlogs, fmt.Sprintf("用户 %s 删除成功！", u))
+		} else if notFound {
+			rlogs = append(rlogs, fmt.Sprintf("删除失败！用户 %s 不存在！", u))
+		} else {
+			rlogs = append(rlogs, fmt.Sprintf("删除失败！用户 %s 删除异常！", u))
+		}
+		ritems = append(ritems, map[string]interface{}{"vpn_user": u, "ok": rok, "output": out, "error": errString(err)})
+	}
+	_ = rshell.Close()
+	return ritems, rlogs
 }

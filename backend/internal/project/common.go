@@ -152,8 +152,13 @@ func Operate(projectType, username, password, action string, params map[string]i
 		if err != nil {
 			return projectResult{}, err
 		}
-		defer cli.Close()
-		return vpnOperate(cli, action, params), nil
+		shell, err := newVPNShell(cli)
+		if err != nil {
+			_ = cli.Close()
+			return projectResult{}, err
+		}
+		defer shell.Close()
+		return vpnOperate(shell, action, params), nil
 	default:
 		return projectResult{}, fmt.Errorf("unknown project type: %s", projectType)
 	}
