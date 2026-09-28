@@ -69,29 +69,42 @@ func newVPNShell(client *ssh.Client) (*vpnShell, error) {
 		return nil, err
 	}
 
-	chunks := make(chan []byte, 128)
-	var once sync.Once
-	readPipe := func(r io.Reader) {
-		buf := make([]byte, 4096)
-		for {
-			n, er := r.Read(buf)
-			if n > 0 {
-				one := make([]byte, n)
-				copy(one, buf[:n])
-				chunks <- one
-			}
-			if er != nil {
-				once.Do(func() { close(chunks) })
-				return
-			}
-		}
-	}
-	go readPipe(stdout)
-	go readPipe(stderr)
+	chunks := vpnStartPipeReaders(stdout, stderr)
 
 	shell := &vpnShell{client: client, session: s, stdin: stdin, chunks: chunks}
 	shell.drain(200*time.Millisecond, 3*time.Second)
 	return shell, nil
+}
+
+// vpnReadPipe 持续读取一条输出管道并写入 chunks，读取结束后协程退出；读取协程不关闭通道，避免其他发送方撞上已关闭通道
+func vpnReadPipe(r io.Reader, chunks chan<- []byte, wg *sync.WaitGroup) {
+	defer wg.Done()
+	buf := make([]byte, 4096)
+	for {
+		n, er := r.Read(buf)
+		if n > 0 {
+			one := make([]byte, n)
+			copy(one, buf[:n])
+			chunks <- one
+		}
+		if er != nil {
+			return
+		}
+	}
+}
+
+// vpnStartPipeReaders 为 stdout 与 stderr 各启动一个读取协程，并等全部读取结束后统一关闭 chunks 通道
+func vpnStartPipeReaders(stdout, stderr io.Reader) chan []byte {
+	chunks := make(chan []byte, 128)
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go vpnReadPipe(stdout, chunks, &wg)
+	go vpnReadPipe(stderr, chunks, &wg)
+	go func() {
+		wg.Wait()
+		close(chunks)
+	}()
+	return chunks
 }
 
 // run 向常驻 shell 下发一条命令并收集输出；输出为空且输出通道已关闭时视为连接失效
@@ -147,8 +160,11 @@ func (v *vpnShell) collect(quiet, maxWait time.Duration) []byte {
 	}
 }
 
-// chunksClosed 以非阻塞方式判断输出通道是否已因连接失效而关闭
+// chunksClosed 以非阻塞方式判断输出通道是否已因连接失效而关闭，且不消耗通道内积压输出
 func (v *vpnShell) chunksClosed() bool {
+	if len(v.chunks) > 0 {
+		return false
+	}
 	select {
 	case _, ok := <-v.chunks:
 		return !ok
