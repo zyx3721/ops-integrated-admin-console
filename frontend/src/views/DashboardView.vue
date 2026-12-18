@@ -429,6 +429,35 @@
       </n-space>
     </template>
   </n-modal>
+
+  <n-modal
+    v-model:show="showVpnTargetUserModal"
+    preset="card"
+    title="选择要修改的用户"
+    :style="{ width: '520px' }"
+    :mask-closable="false"
+    :closable="false"
+    :close-on-esc="false"
+  >
+    <div class="vpn-target-user-tip">
+      搜索检测到 {{ vpnTargetUserOptions.length }} 个用户，请选择要修改的用户
+    </div>
+    <n-select
+      v-model:value="vpnTargetUserValue"
+      :options="vpnTargetUserOptions"
+      :virtual-scroll="true"
+      :menu-props="{ style: 'max-height: 320px;' }"
+      placeholder="请选择用户"
+    />
+    <template #footer>
+      <n-space justify="end">
+        <n-button @click="cancelVpnTargetUser">取消</n-button>
+        <n-button type="primary" :disabled="!vpnTargetUserValue" @click="confirmVpnTargetUser">
+          确定
+        </n-button>
+      </n-space>
+    </template>
+  </n-modal>
 </template>
 
 <script setup lang="ts">
@@ -510,6 +539,12 @@ type ActionForm = {
   progress: number;
   result: string;
   resultItems: any[];
+};
+
+type VpnSearchCandidate = {
+  name: string;
+  description?: string;
+  mail?: string;
 };
 
 type ProjectSessionStateKey = 'idle' | 'first_login' | 'reused';
@@ -1932,6 +1967,84 @@ async function runAsyncProjectAction(
 const showVpnBatchPwdModal = ref(false);
 const vpnBatchPwdForm = ref<ActionForm | null>(null);
 const vpnBatchPwdCount = ref(0);
+const showVpnTargetUserModal = ref(false);
+const vpnTargetUserOptions = ref<{ label: string; value: string }[]>([]);
+const vpnTargetUserValue = ref<string | null>(null);
+let vpnTargetUserResolve: ((value: string | null) => void) | null = null;
+
+function formatVpnTargetUserLabel(item: VpnSearchCandidate): string {
+  const details = [item.description, item.mail]
+    .map(one => String(one || '').trim())
+    .filter(Boolean);
+  return details.length ? `${item.name}（${details.join(' / ')}）` : item.name;
+}
+
+function pickVpnTargetUser(items: VpnSearchCandidate[]): Promise<string | null> {
+  vpnTargetUserOptions.value = items.map(item => ({
+    label: formatVpnTargetUserLabel(item),
+    value: item.name,
+  }));
+  vpnTargetUserValue.value = null;
+  showVpnTargetUserModal.value = true;
+  return new Promise(resolve => {
+    vpnTargetUserResolve = resolve;
+  });
+}
+
+function finishVpnTargetUserSelect(value: string | null) {
+  showVpnTargetUserModal.value = false;
+  const resolve = vpnTargetUserResolve;
+  vpnTargetUserResolve = null;
+  resolve?.(value);
+}
+
+function confirmVpnTargetUser() {
+  if (!vpnTargetUserValue.value) return;
+  finishVpnTargetUserSelect(vpnTargetUserValue.value);
+}
+
+function cancelVpnTargetUser() {
+  finishVpnTargetUserSelect(null);
+}
+
+async function resolveVpnTargetUser(
+  f: ActionForm,
+  params: Record<string, any>
+): Promise<string | null> {
+  const searchKey = String(params.search_key || 'description');
+  f.result = '正在搜索匹配用户...';
+  let res: any;
+  try {
+    res = await apiRequest('/api/projects/vpn/operate', 'POST', {
+      action: 'resolve_users',
+      params: {
+        search_key: searchKey,
+        search_content: String(params.search_content || ''),
+      },
+    });
+  } catch (e) {
+    f.result = '';
+    throw e;
+  }
+  const items: VpnSearchCandidate[] = Array.isArray(res?.data?.items)
+    ? res.data.items
+        .map((one: any) => ({
+          name: String(one?.name || '').trim(),
+          description: String(one?.description || '').trim(),
+          mail: String(one?.mail || '').trim(),
+        }))
+        .filter((one: VpnSearchCandidate) => one.name)
+    : [];
+  if (!items.length) {
+    f.result = '';
+    throw new Error(`未找到匹配${VPN_SEARCH_LABELS[searchKey] || '用户'}的用户`);
+  }
+  if (items.length === 1) {
+    return items[0].name;
+  }
+  f.result = `搜索检测到 ${items.length} 个用户，请选择`;
+  return pickVpnTargetUser(items);
+}
 
 function requestSubmitAction(f: ActionForm) {
   if (activeView.value === 'vpn' && f.action === 'add_user') {
@@ -2142,6 +2255,22 @@ async function submitAction(f: ActionForm, vpnPwdMode: 'same' | 'random' = 'same
       if (!Array.isArray(params.vpn_users) || params.vpn_users.length === 0) {
         throw new Error('用户名不能为空');
       }
+    }
+
+    if (
+      activeView.value === 'vpn' &&
+      (f.action === 'modify_password' || f.action === 'modify_status') &&
+      ['description', 'mail'].includes(String(params.search_key || 'description'))
+    ) {
+      const selectedUser = await resolveVpnTargetUser(f, params);
+      if (!selectedUser) {
+        f.progress = 0;
+        f.result = '已取消选择用户';
+        return;
+      }
+      params.search_key = 'name';
+      params.search_content = selectedUser;
+      params.vpn_user = selectedUser;
     }
 
     const job = await runAsyncProjectAction(f, activeView.value, f.action, params);
@@ -2858,6 +2987,11 @@ onBeforeUnmount(() => {
 .upload-block :deep(.n-upload-trigger),
 .upload-block :deep(.n-upload-dragger) {
   width: 100%;
+}
+
+.vpn-target-user-tip {
+  margin-bottom: 12px;
+  color: #475569;
 }
 
 .result-box {

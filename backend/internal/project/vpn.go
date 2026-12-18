@@ -425,6 +425,8 @@ func vpnOperate(runner vpnCommandRunner, action string, p map[string]interface{}
 		return vpnAddUser(runner, p)
 	case "search_user":
 		return vpnSearchUser(runner, p)
+	case "resolve_users":
+		return vpnResolveUsers(runner, p)
 	case "modify_password":
 		return vpnModifyPassword(runner, p)
 	case "modify_status":
@@ -493,7 +495,7 @@ func vpnSearchUser(runner vpnCommandRunner, p map[string]interface{}) projectRes
 	return projectResult{OK: true, Message: fmt.Sprintf("查询完成，共 %d 条", len(items)), Data: map[string]interface{}{"items": items, "raw": out, "log_text": logText}}
 }
 
-func vpnResolveUserBySearch(runner vpnCommandRunner, searchKey, searchContent string) (string, string, error) {
+func vpnFindUsersBySearch(runner vpnCommandRunner, searchKey, searchContent string) ([]vpnSearchItem, string, error) {
 	searchKey = strings.TrimSpace(searchKey)
 	if searchKey == "" {
 		searchKey = "description"
@@ -501,38 +503,69 @@ func vpnResolveUserBySearch(runner vpnCommandRunner, searchKey, searchContent st
 	switch searchKey {
 	case "description", "name", "mail":
 	default:
-		return "", "", fmt.Errorf("不支持的查询方式")
+		return nil, "", fmt.Errorf("不支持的查询方式")
 	}
 	keyword := strings.TrimSpace(searchContent)
 	if keyword == "" {
-		return "", "", fmt.Errorf("%s不能为空", vpnSearchKeyLabel(searchKey))
+		return nil, "", fmt.Errorf("%s不能为空", vpnSearchKeyLabel(searchKey))
 	}
 	if searchKey == "name" {
-		return keyword, "", nil
+		return []vpnSearchItem{{Name: keyword}}, "", nil
 	}
 	if searchKey == "mail" && !isValidEmail(keyword) {
-		return "", "", fmt.Errorf("邮箱格式不正确")
+		return nil, "", fmt.Errorf("邮箱格式不正确")
 	}
 	out, err := runner.run(fmt.Sprintf("aaaa user user search key-word %s show-type page key-value '%s'", searchKey, vpnCleanDescription(keyword)))
 	if err != nil && strings.TrimSpace(out) == "" {
-		return "", out, err
+		return nil, out, err
 	}
 	items, _ := vpnBuildSearchResult(out)
+	matched := make([]vpnSearchItem, 0, len(items))
 	for _, item := range items {
+		if strings.TrimSpace(item.Name) == "" {
+			continue
+		}
 		if searchKey == "mail" {
 			if strings.TrimSpace(item.Mail) == keyword {
-				return strings.TrimSpace(item.Name), out, nil
+				matched = append(matched, item)
 			}
 			continue
 		}
 		if strings.TrimSpace(item.Description) == keyword {
-			return strings.TrimSpace(item.Name), out, nil
+			matched = append(matched, item)
 		}
 	}
-	if searchKey == "description" {
-		return "", out, fmt.Errorf("未找到匹配描述的用户")
+	return matched, out, nil
+}
+
+func vpnResolveUserBySearch(runner vpnCommandRunner, searchKey, searchContent string) (string, string, error) {
+	items, out, err := vpnFindUsersBySearch(runner, searchKey, searchContent)
+	if err != nil {
+		return "", out, err
 	}
-	return "", out, fmt.Errorf("未找到匹配%s的用户", vpnSearchKeyLabel(searchKey))
+	if len(items) == 0 {
+		key := strings.TrimSpace(searchKey)
+		if key == "" {
+			key = "description"
+		}
+		if key == "description" {
+			return "", out, fmt.Errorf("未找到匹配描述的用户")
+		}
+		return "", out, fmt.Errorf("未找到匹配%s的用户", vpnSearchKeyLabel(key))
+	}
+	return strings.TrimSpace(items[0].Name), out, nil
+}
+
+func vpnResolveUsers(runner vpnCommandRunner, p map[string]interface{}) projectResult {
+	items, out, err := vpnFindUsersBySearch(runner, toString(p["search_key"]), toString(p["search_content"]))
+	if err != nil {
+		return projectResult{OK: false, Message: "查询用户失败", Error: err.Error(), Data: map[string]interface{}{"output": out}}
+	}
+	return projectResult{
+		OK:      true,
+		Message: fmt.Sprintf("查询完成，共 %d 条", len(items)),
+		Data:    map[string]interface{}{"items": items, "raw": out},
+	}
 }
 
 func vpnModifyPassword(runner vpnCommandRunner, p map[string]interface{}) projectResult {

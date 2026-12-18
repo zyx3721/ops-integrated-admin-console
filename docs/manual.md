@@ -155,8 +155,8 @@ ops-integrated-admin-console
 
 - 新增用户（支持多用户批量创建，用户名可用逗号、分号或斜杠分隔，批量时可选择统一初始密码或为每个用户随机生成独立密码）
 - 查询用户（支持按描述、用户名或邮箱查询）
-- 修改密码（支持按描述、用户名或邮箱定位，用户名方式无需前置查询）
-- 修改状态（支持按描述、用户名或邮箱定位，用户名方式无需前置查询）
+- 修改密码（支持按描述、用户名或邮箱定位，用户名方式无需前置查询；描述/邮箱匹配多个用户时弹窗选择）
+- 修改状态（支持按描述、用户名或邮箱定位，用户名方式无需前置查询；描述/邮箱匹配多个用户时弹窗选择）
 - 删除用户
 - 可选同步删除防火墙上的 VPN 账户
 - 所属父组下拉动态获取（`aaaa user group show-tree` 解析，停用组自动排除）：点击进入 VPN 管理页时在主会话连接上执行（无需重新 SSH 登录），结果缓存于浏览器本地（按登录 Token 区分）；页面刷新、关闭标签页后重新打开（登录态未过期）均直接复用缓存不再拉取；保存凭据 / 退出登录后重新获取；获取成功且列表包含 `default^root` 时新增表单默认选中该项；获取失败时提示「VPN所属父组动态获取失败」，下拉为空且无默认值，执行新增会因未选择所属父组而提示必填项不能为空，重新进入页面即可重试
@@ -664,7 +664,8 @@ systemctl reload nginx
 
 - `add_user`：新增用户（所属父组直接使用前端下拉选择的动态值，空值回退 `default^root`；用户名可用逗号、分号或斜杠分隔批量创建，单个用户名保持原单用户逻辑；批量时 `vpn_password_mode=random` 表示为每个用户生成独立随机密码，否则使用统一初始密码）
 - `search_user`：查询用户（`search_key` 支持 `description` / `name` / `mail`，默认 `description`；`search_content` 为查询内容，`mail` 方式需满足邮箱格式）
-- `modify_password`：修改密码（`search_key` 支持 `description` / `name` / `mail`，`search_content` 为定位内容；`name` 方式无需前置查询，其余方式先查询解析用户名）
+- `resolve_users`：按 `search_key` / `search_content` 返回精确匹配的候选用户列表，供修改密码、修改状态在匹配多个用户时选择；`name` 方式直接返回输入用户名
+- `modify_password`：修改密码（`search_key` 支持 `description` / `name` / `mail`，`search_content` 为定位内容；`name` 方式无需前置查询，其余方式先查询解析用户名；前端在多个候选时先选择目标用户，再以 `name` 方式提交）
 - `modify_status`：修改状态（定位方式与 `modify_password` 相同）
 - `delete_users`：删除用户（支持多用户）
 - `get_sections`：获取所属父组列表（解析 `aaaa user group show-tree type default` 的 JSON 树，按 `子组^父组^root` 拼接完整路径，`invalid=yes` 的停用组自动排除）
