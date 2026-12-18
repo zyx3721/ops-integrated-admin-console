@@ -242,20 +242,28 @@ func isValidStrongPassword(password string) bool {
 
 func normalizeUsers(v interface{}) []string {
 	res := make([]string, 0)
+	seen := make(map[string]struct{})
 	parseOne := func(text string) []string {
 		clean := strings.TrimSpace(text)
 		if clean == "" {
 			return nil
 		}
 		out := make([]string, 0)
-		for _, s := range strings.FieldsFunc(clean, func(r rune) bool { return r == ',' || r == ';' || r == '/' }) {
+		for _, s := range strings.FieldsFunc(clean, func(r rune) bool {
+			return r == ',' || r == '，' || r == ';' || r == '；' || r == '/'
+		}) {
 			t := strings.TrimSpace(s)
 			if at := strings.Index(t, "@"); at >= 0 {
 				t = strings.TrimSpace(t[:at])
 			}
-			if t != "" {
-				out = append(out, t)
+			if t == "" {
+				continue
 			}
+			if _, ok := seen[t]; ok {
+				continue
+			}
+			seen[t] = struct{}{}
+			out = append(out, t)
 		}
 		return out
 	}

@@ -430,47 +430,6 @@ func vpnOperate(runner vpnCommandRunner, action string, p map[string]interface{}
 	}
 }
 
-func vpnAddUser(runner vpnCommandRunner, p map[string]interface{}) projectResult {
-	n := strings.TrimSpace(toString(p["vpn_user"]))
-	sec := strings.TrimSpace(toString(p["section"]))
-	if sec == "" {
-		sec = "default^root"
-	}
-	pwd := strings.TrimSpace(toString(p["passwd"]))
-	desc := strings.TrimSpace(toString(p["description"]))
-	mail := strings.TrimSpace(toString(p["mail"]))
-	status := strings.TrimSpace(toString(p["status"]))
-
-	if n == "" || desc == "" || mail == "" || status == "" {
-		return projectResult{OK: false, Message: "新增用户失败", Error: "必填项不能为空"}
-	}
-	if pwd == "" {
-		pwd = randomPassword()
-	}
-	if !isValidStrongPassword(pwd) {
-		return projectResult{OK: false, Message: "密码格式不符合要求", Error: "密码至少8位，且包含大小写字母和数字"}
-	}
-	if !isValidEmail(mail) {
-		return projectResult{OK: false, Message: "新增用户失败", Error: "邮箱格式不正确"}
-	}
-
-	invalid := vpnStatusToInvalid(status)
-	cmd := fmt.Sprintf("aaaa user user add name %s invalid %s group %s passwd %s description '%s' mail %s inherit-role yes", n, invalid, sec, pwd, vpnCleanDescription(desc), mail)
-	out, err := runner.run(cmd)
-	if err != nil && strings.TrimSpace(out) == "" {
-		return projectResult{OK: false, Message: "新增用户失败", Error: err.Error()}
-	}
-	if vpnIsUserExists(out) {
-		return projectResult{OK: false, Message: "新增用户失败", Error: "用户名已存在", Data: map[string]interface{}{"output": out}}
-	}
-	if vpnOutputLooksError(out) {
-		return projectResult{OK: false, Message: "新增用户失败", Error: "命令执行失败", Data: map[string]interface{}{"output": out}}
-	}
-
-	logText := fmt.Sprintf("用户名：%s\n初始密码：%s", n, pwd)
-	return projectResult{OK: true, Message: "新增用户成功", Data: map[string]interface{}{"vpn_user": n, "passwd": pwd, "output": out, "log_text": logText}}
-}
-
 func vpnSearchUser(runner vpnCommandRunner, p map[string]interface{}) projectResult {
 	desc := strings.TrimSpace(toString(p["description"]))
 	if desc == "" {

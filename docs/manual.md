@@ -153,7 +153,7 @@ ops-integrated-admin-console
 
 ## 3.6 VPN 管理
 
-- 新增用户
+- 新增用户（支持多用户批量创建，用户名可用逗号、分号或斜杠分隔）
 - 查询用户
 - 修改密码
 - 修改状态
@@ -662,7 +662,7 @@ systemctl reload nginx
 
 ### 8.3.4 VPN 管理（`project_type = vpn`）
 
-- `add_user`：新增用户（所属父组直接使用前端下拉选择的动态值，空值回退 `default^root`）
+- `add_user`：新增用户（所属父组直接使用前端下拉选择的动态值，空值回退 `default^root`；用户名可用逗号、分号或斜杠分隔批量创建，单个用户名保持原单用户逻辑）
 - `search_user`：查询用户
 - `modify_password`：修改密码
 - `modify_status`：修改状态

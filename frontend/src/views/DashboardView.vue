@@ -740,6 +740,8 @@ function generateAdPassword(length = 8): string {
   return chars.join('');
 }
 
+const VPN_USERS_PLACEHOLDER = '多用户可用 ，；/ 三种符号隔开';
+
 const formMap = reactive<Record<string, ActionForm[]>>({
   ad: [
     form(
@@ -925,7 +927,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
       '新增用户',
       'add_user',
       [
-        t('vpn_user', '用户名', { required: true }),
+        t('vpn_user', '用户名', { required: true, placeholder: VPN_USERS_PLACEHOLDER }),
         p('passwd', '新密码', { masked: false, randomButton: true }),
         t('description', '描述', { required: true }),
         t('mail', '邮箱', { required: true }),
@@ -971,7 +973,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
       '删除用户',
       'delete_users',
       [
-        t('vpn_user', '用户名', { required: true, placeholder: '多用户可用 , ; / 三种符号隔开' }),
+        t('vpn_user', '用户名', { required: true, placeholder: VPN_USERS_PLACEHOLDER }),
         sw('remote_firewall', '同步删除防火墙上的VPN账户'),
       ],
       { remote_firewall: false }
@@ -1775,6 +1777,17 @@ function isEmptyRequiredValue(value: any): boolean {
   return false;
 }
 
+function parseVpnUsers(value: any): string[] {
+  const users: string[] = [];
+  for (const one of String(value || '').split(/[,，;；/]+/)) {
+    const name = one.trim();
+    if (name && !users.includes(name)) {
+      users.push(name);
+    }
+  }
+  return users;
+}
+
 type AsyncOperateJobResp = {
   job_id: string;
   status: string;
@@ -1875,10 +1888,7 @@ async function submitAction(f: ActionForm) {
       params.excel_file = String(params.excel_file || '').trim();
     }
     if (f.action === 'delete_users') {
-      params.vpn_users = String(params.vpn_user || '')
-        .split(/[,/;]+/)
-        .map((x: string) => x.trim())
-        .filter(Boolean);
+      params.vpn_users = parseVpnUsers(params.vpn_user);
       delete params.vpn_user;
     }
 
@@ -1992,7 +2002,12 @@ async function submitAction(f: ActionForm) {
       params.section = printNewDeptDisplayMap.value[params.section] || params.section;
     }
     if (activeView.value === 'vpn' && f.action === 'add_user') {
-      params.vpn_user = String(params.vpn_user || '').trim();
+      const rawVpnUser = String(params.vpn_user || '').trim();
+      const vpnUsers = parseVpnUsers(rawVpnUser);
+      params.vpn_user = vpnUsers.length === 1 ? vpnUsers[0] : rawVpnUser;
+      if (vpnUsers.length > 1) {
+        params.vpn_users = vpnUsers;
+      }
       params.passwd = String(params.passwd || '').trim();
       params.description = String(params.description || '').trim();
       params.mail = String(params.mail || '').trim();
