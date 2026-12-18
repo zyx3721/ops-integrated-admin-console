@@ -763,6 +763,16 @@ function generateAdPassword(length = 8): string {
 }
 
 const VPN_USERS_PLACEHOLDER = '多用户可用 ，；/ 三种符号隔开';
+const VPN_SEARCH_OPTIONS = [
+  { label: '描述', value: 'description' },
+  { label: '用户名', value: 'name' },
+  { label: '邮箱', value: 'mail' },
+];
+const VPN_SEARCH_LABELS: Record<string, string> = {
+  description: '描述',
+  name: '用户名',
+  mail: '邮箱',
+};
 
 const formMap = reactive<Record<string, ActionForm[]>>({
   ad: [
@@ -973,29 +983,27 @@ const formMap = reactive<Record<string, ActionForm[]>>({
       '查询用户',
       'search_user',
       [
-        sel(
-          'search_key',
-          '查询方式',
-          [
-            { label: '描述', value: 'description' },
-            { label: '用户名', value: 'name' },
-            { label: '邮箱', value: 'mail' },
-          ],
-          { required: true }
-        ),
-        t('search_description', '描述', { required: true }),
+        sel('search_key', '查询方式', VPN_SEARCH_OPTIONS, { required: true }),
+        t('search_content', '描述', { required: true }),
       ],
       { search_key: 'description' }
     ),
-    form('修改密码', 'modify_password', [
-      t('modify_password_description', '描述', { required: true }),
-      p('passwd', '新密码', { masked: false, randomButton: true }),
-    ]),
+    form(
+      '修改密码',
+      'modify_password',
+      [
+        sel('search_key', '查询方式', VPN_SEARCH_OPTIONS, { required: true }),
+        t('search_content', '描述', { required: true }),
+        p('passwd', '新密码', { masked: false, randomButton: true }),
+      ],
+      { search_key: 'description' }
+    ),
     form(
       '修改状态',
       'modify_status',
       [
-        t('modify_status_description', '描述', { required: true }),
+        sel('search_key', '查询方式', VPN_SEARCH_OPTIONS, { required: true }),
+        t('search_content', '描述', { required: true }),
         sel(
           'status',
           '状态',
@@ -1006,7 +1014,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
           { required: true }
         ),
       ],
-      { status: 'enabled' }
+      { search_key: 'description', status: 'enabled' }
     ),
     form(
       '删除用户',
@@ -1177,14 +1185,12 @@ function visibleFields(form?: ActionForm): Field[] {
   return form.fields;
 }
 
-const VPN_SEARCH_LABELS: Record<string, string> = {
-  description: '描述',
-  name: '用户名',
-  mail: '邮箱',
-};
-
 function projectFieldLabel(form: ActionForm, field: Field): string {
-  if (activeView.value === 'vpn' && form.action === 'search_user' && field.key === 'search_description') {
+  if (
+    activeView.value === 'vpn' &&
+    ['search_user', 'modify_password', 'modify_status'].includes(form.action) &&
+    field.key === 'search_content'
+  ) {
     return VPN_SEARCH_LABELS[String(form.model.search_key || 'description')] || '描述';
   }
   return field.label;
@@ -2108,9 +2114,12 @@ async function submitAction(f: ActionForm, vpnPwdMode: 'same' | 'random' = 'same
         throw new Error('邮箱格式不正确');
       }
     }
-    if (activeView.value === 'vpn' && f.action === 'search_user') {
+    if (
+      activeView.value === 'vpn' &&
+      (f.action === 'search_user' || f.action === 'modify_password' || f.action === 'modify_status')
+    ) {
       const searchKey = String(params.search_key || 'description').trim();
-      const searchContent = String(params.search_description || '').trim();
+      const searchContent = String(params.search_content || '').trim();
       params.search_key = searchKey;
       params.search_content = searchContent;
       if (!searchContent) {
@@ -2119,26 +2128,15 @@ async function submitAction(f: ActionForm, vpnPwdMode: 'same' | 'random' = 'same
       if (searchKey === 'mail' && !emailRegex.test(searchContent)) {
         throw new Error('邮箱格式不正确');
       }
-      delete params.search_description;
     }
     if (activeView.value === 'vpn' && f.action === 'modify_password') {
-      params.description = String(params.modify_password_description || '').trim();
       params.passwd = String(params.passwd || '').trim();
-      if (!params.description) {
-        throw new Error('描述不能为空');
-      }
       if (params.passwd && !strongPasswordRegex.test(params.passwd)) {
         throw new Error('密码需至少8位，且包含大小写字母和数字');
       }
-      delete params.modify_password_description;
     }
     if (activeView.value === 'vpn' && f.action === 'modify_status') {
-      params.description = String(params.modify_status_description || '').trim();
       params.status = String(params.status || '').trim();
-      if (!params.description) {
-        throw new Error('描述不能为空');
-      }
-      delete params.modify_status_description;
     }
     if (activeView.value === 'vpn' && f.action === 'delete_users') {
       if (!Array.isArray(params.vpn_users) || params.vpn_users.length === 0) {

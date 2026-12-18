@@ -493,31 +493,62 @@ func vpnSearchUser(runner vpnCommandRunner, p map[string]interface{}) projectRes
 	return projectResult{OK: true, Message: fmt.Sprintf("查询完成，共 %d 条", len(items)), Data: map[string]interface{}{"items": items, "raw": out, "log_text": logText}}
 }
 
-func vpnFindUserByDescription(runner vpnCommandRunner, description string) (string, string, error) {
-	desc := strings.TrimSpace(description)
-	if desc == "" {
-		return "", "", fmt.Errorf("描述不能为空")
+func vpnResolveUserBySearch(runner vpnCommandRunner, searchKey, searchContent string) (string, string, error) {
+	searchKey = strings.TrimSpace(searchKey)
+	if searchKey == "" {
+		searchKey = "description"
 	}
-	out, err := runner.run(fmt.Sprintf("aaaa user user search key-word description show-type page key-value '%s'", vpnCleanDescription(desc)))
+	switch searchKey {
+	case "description", "name", "mail":
+	default:
+		return "", "", fmt.Errorf("不支持的查询方式")
+	}
+	keyword := strings.TrimSpace(searchContent)
+	if keyword == "" {
+		return "", "", fmt.Errorf("%s不能为空", vpnSearchKeyLabel(searchKey))
+	}
+	if searchKey == "name" {
+		return keyword, "", nil
+	}
+	if searchKey == "mail" && !isValidEmail(keyword) {
+		return "", "", fmt.Errorf("邮箱格式不正确")
+	}
+	out, err := runner.run(fmt.Sprintf("aaaa user user search key-word %s show-type page key-value '%s'", searchKey, vpnCleanDescription(keyword)))
 	if err != nil && strings.TrimSpace(out) == "" {
 		return "", out, err
 	}
 	items, _ := vpnBuildSearchResult(out)
 	for _, item := range items {
-		if strings.TrimSpace(item.Description) == desc {
+		if searchKey == "mail" {
+			if strings.TrimSpace(item.Mail) == keyword {
+				return strings.TrimSpace(item.Name), out, nil
+			}
+			continue
+		}
+		if strings.TrimSpace(item.Description) == keyword {
 			return strings.TrimSpace(item.Name), out, nil
 		}
 	}
-	return "", out, fmt.Errorf("未找到匹配描述的用户")
+	if searchKey == "description" {
+		return "", out, fmt.Errorf("未找到匹配描述的用户")
+	}
+	return "", out, fmt.Errorf("未找到匹配%s的用户", vpnSearchKeyLabel(searchKey))
 }
 
 func vpnModifyPassword(runner vpnCommandRunner, p map[string]interface{}) projectResult {
+	searchKey := strings.TrimSpace(toString(p["search_key"]))
+	if searchKey == "" {
+		searchKey = "description"
+	}
+	searchContent := strings.TrimSpace(toString(p["search_content"]))
+	if searchContent == "" {
+		searchContent = strings.TrimSpace(toString(p["description"]))
+	}
 	n := strings.TrimSpace(toString(p["vpn_user"]))
-	desc := strings.TrimSpace(toString(p["description"]))
 	searchOut := ""
 
-	if desc != "" {
-		resolved, out, err := vpnFindUserByDescription(runner, desc)
+	if searchContent != "" {
+		resolved, out, err := vpnResolveUserBySearch(runner, searchKey, searchContent)
 		searchOut = out
 		if err != nil {
 			return projectResult{OK: false, Message: "修改密码失败", Error: err.Error(), Data: map[string]interface{}{"output": out}}
@@ -525,7 +556,7 @@ func vpnModifyPassword(runner vpnCommandRunner, p map[string]interface{}) projec
 		n = resolved
 	}
 	if n == "" {
-		return projectResult{OK: false, Message: "修改密码失败", Error: "描述不能为空"}
+		return projectResult{OK: false, Message: "修改密码失败", Error: vpnSearchKeyLabel(searchKey) + "不能为空"}
 	}
 
 	pwd := strings.TrimSpace(toString(p["passwd"]))
@@ -558,12 +589,19 @@ func vpnModifyPassword(runner vpnCommandRunner, p map[string]interface{}) projec
 }
 
 func vpnModifyStatus(runner vpnCommandRunner, p map[string]interface{}) projectResult {
+	searchKey := strings.TrimSpace(toString(p["search_key"]))
+	if searchKey == "" {
+		searchKey = "description"
+	}
+	searchContent := strings.TrimSpace(toString(p["search_content"]))
+	if searchContent == "" {
+		searchContent = strings.TrimSpace(toString(p["description"]))
+	}
 	n := strings.TrimSpace(toString(p["vpn_user"]))
-	desc := strings.TrimSpace(toString(p["description"]))
 	searchOut := ""
 
-	if desc != "" {
-		resolved, out, err := vpnFindUserByDescription(runner, desc)
+	if searchContent != "" {
+		resolved, out, err := vpnResolveUserBySearch(runner, searchKey, searchContent)
 		searchOut = out
 		if err != nil {
 			return projectResult{OK: false, Message: "修改状态失败", Error: err.Error(), Data: map[string]interface{}{"output": out}}
@@ -571,7 +609,7 @@ func vpnModifyStatus(runner vpnCommandRunner, p map[string]interface{}) projectR
 		n = resolved
 	}
 	if n == "" {
-		return projectResult{OK: false, Message: "修改状态失败", Error: "描述不能为空"}
+		return projectResult{OK: false, Message: "修改状态失败", Error: vpnSearchKeyLabel(searchKey) + "不能为空"}
 	}
 
 	status := strings.TrimSpace(toStringDefault(p["status"], "enabled"))
