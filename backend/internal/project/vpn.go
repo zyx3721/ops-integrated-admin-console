@@ -372,7 +372,17 @@ func vpnDeleteOneUser(runner vpnCommandRunner, username string, p map[string]int
 }
 
 func vpnBuildSearchResult(out string) ([]vpnSearchItem, string) {
-	text := strings.ReplaceAll(strings.ReplaceAll(out, "\r\n", ""), "\n", "")
+	lines := strings.Split(strings.ReplaceAll(out, "\r\n", "\n"), "\n")
+	kept := make([]string, 0, len(lines))
+	for _, line := range lines {
+		clean := strings.TrimSpace(strings.ReplaceAll(line, "\r", ""))
+		commandIdx := strings.Index(clean, "aaaa user user ")
+		if commandIdx >= 0 && strings.HasPrefix(clean[commandIdx:], "aaaa user user search") {
+			continue
+		}
+		kept = append(kept, line)
+	}
+	text := strings.ReplaceAll(strings.Join(kept, "\n"), "\n", "")
 	names := vpnNameRegex.FindAllStringSubmatch(text, -1)
 	descs := vpnDescRegex.FindAllStringSubmatch(text, -1)
 	groups := vpnGroupRegex.FindAllStringSubmatch(text, -1)
@@ -430,12 +440,38 @@ func vpnOperate(runner vpnCommandRunner, action string, p map[string]interface{}
 	}
 }
 
-func vpnSearchUser(runner vpnCommandRunner, p map[string]interface{}) projectResult {
-	desc := strings.TrimSpace(toString(p["description"]))
-	if desc == "" {
-		return projectResult{OK: false, Message: "查询用户失败", Error: "描述不能为空"}
+func vpnSearchKeyLabel(key string) string {
+	switch key {
+	case "name":
+		return "用户名"
+	case "mail":
+		return "邮箱"
+	default:
+		return "描述"
 	}
-	out, err := runner.run(fmt.Sprintf("aaaa user user search key-word description show-type page key-value '%s'", vpnCleanDescription(desc)))
+}
+
+func vpnSearchUser(runner vpnCommandRunner, p map[string]interface{}) projectResult {
+	searchKey := strings.TrimSpace(toString(p["search_key"]))
+	if searchKey == "" {
+		searchKey = "description"
+	}
+	switch searchKey {
+	case "description", "name", "mail":
+	default:
+		return projectResult{OK: false, Message: "查询用户失败", Error: "不支持的查询方式"}
+	}
+	keyword := strings.TrimSpace(toString(p["search_content"]))
+	if keyword == "" {
+		keyword = strings.TrimSpace(toString(p["description"]))
+	}
+	if keyword == "" {
+		return projectResult{OK: false, Message: "查询用户失败", Error: vpnSearchKeyLabel(searchKey) + "不能为空"}
+	}
+	if searchKey == "mail" && !isValidEmail(keyword) {
+		return projectResult{OK: false, Message: "查询用户失败", Error: "邮箱格式不正确"}
+	}
+	out, err := runner.run(fmt.Sprintf("aaaa user user search key-word %s show-type page key-value '%s'", searchKey, vpnCleanDescription(keyword)))
 	if err != nil && strings.TrimSpace(out) == "" {
 		return projectResult{OK: false, Message: "查询用户失败", Error: err.Error()}
 	}

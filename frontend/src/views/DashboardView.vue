@@ -123,7 +123,7 @@
                           :key="`${currentProjectForm.action}-${field.key}`"
                         >
                           <template #label>
-                            <span>{{ field.label }}</span>
+                            <span>{{ projectFieldLabel(currentProjectForm, field) }}</span>
                             <span v-if="field.required" class="required-star">*</span>
                           </template>
 
@@ -969,7 +969,24 @@ const formMap = reactive<Record<string, ActionForm[]>>({
       ],
       { status: 'enabled' }
     ),
-    form('查询用户', 'search_user', [t('search_description', '描述', { required: true })]),
+    form(
+      '查询用户',
+      'search_user',
+      [
+        sel(
+          'search_key',
+          '查询方式',
+          [
+            { label: '描述', value: 'description' },
+            { label: '用户名', value: 'name' },
+            { label: '邮箱', value: 'mail' },
+          ],
+          { required: true }
+        ),
+        t('search_description', '描述', { required: true }),
+      ],
+      { search_key: 'description' }
+    ),
     form('修改密码', 'modify_password', [
       t('modify_password_description', '描述', { required: true }),
       p('passwd', '新密码', { masked: false, randomButton: true }),
@@ -1158,6 +1175,19 @@ function visibleFields(form?: ActionForm): Field[] {
     return form.fields.filter(field => !field.phase || field.phase === 'all' || field.phase === mode);
   }
   return form.fields;
+}
+
+const VPN_SEARCH_LABELS: Record<string, string> = {
+  description: '描述',
+  name: '用户名',
+  mail: '邮箱',
+};
+
+function projectFieldLabel(form: ActionForm, field: Field): string {
+  if (activeView.value === 'vpn' && form.action === 'search_user' && field.key === 'search_description') {
+    return VPN_SEARCH_LABELS[String(form.model.search_key || 'description')] || '描述';
+  }
+  return field.label;
 }
 
 function resetPrintModifyModel(form?: ActionForm) {
@@ -1813,7 +1843,7 @@ function parseVpnUsers(value: any): string[] {
 function missingRequiredLabels(f: ActionForm): string[] {
   return visibleFields(f)
     .filter(field => field.required && isEmptyRequiredValue(f.model[field.key]))
-    .map(field => field.label);
+    .map(field => projectFieldLabel(f, field));
 }
 
 type AsyncOperateJobResp = {
@@ -2079,9 +2109,15 @@ async function submitAction(f: ActionForm, vpnPwdMode: 'same' | 'random' = 'same
       }
     }
     if (activeView.value === 'vpn' && f.action === 'search_user') {
-      params.description = String(params.search_description || '').trim();
-      if (!params.description) {
-        throw new Error('描述不能为空');
+      const searchKey = String(params.search_key || 'description').trim();
+      const searchContent = String(params.search_description || '').trim();
+      params.search_key = searchKey;
+      params.search_content = searchContent;
+      if (!searchContent) {
+        throw new Error(`${VPN_SEARCH_LABELS[searchKey] || '查询内容'}不能为空`);
+      }
+      if (searchKey === 'mail' && !emailRegex.test(searchContent)) {
+        throw new Error('邮箱格式不正确');
       }
       delete params.search_description;
     }
