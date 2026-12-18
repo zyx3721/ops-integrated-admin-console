@@ -250,7 +250,7 @@
                           type="primary"
                           block
                           :loading="currentProjectForm.loading"
-                          @click="submitAction(currentProjectForm)"
+                          @click="requestSubmitAction(currentProjectForm)"
                         >
                           执行
                         </n-button>
@@ -408,6 +408,27 @@
       </n-form-item>
     </n-form>
   </n-modal>
+
+  <n-modal
+    v-model:show="showVpnBatchPwdModal"
+    preset="card"
+    title="批量新增密码方式"
+    :style="{ width: '480px' }"
+    :mask-closable="false"
+  >
+    <n-space vertical size="small">
+      <div>检测到 {{ vpnBatchPwdCount }} 个用户名，请选择初始密码方式</div>
+      <div>使用同一密码：采用上方“新密码”内容，为空时整批随机生成一个密码</div>
+      <div>随机密码：忽略上方“新密码”，为每个用户名分别生成独立密码</div>
+    </n-space>
+    <template #footer>
+      <n-space justify="end">
+        <n-button @click="showVpnBatchPwdModal = false">取消</n-button>
+        <n-button @click="chooseVpnBatchPassword('random')">随机密码</n-button>
+        <n-button type="primary" @click="chooseVpnBatchPassword('same')">使用同一密码</n-button>
+      </n-space>
+    </template>
+  </n-modal>
 </template>
 
 <script setup lang="ts">
@@ -434,6 +455,7 @@ import {
   NPagination,
   NProgress,
   NSwitch,
+  NSpace,
   NUpload,
   NUploadDragger,
   NDrawer,
@@ -1788,6 +1810,12 @@ function parseVpnUsers(value: any): string[] {
   return users;
 }
 
+function missingRequiredLabels(f: ActionForm): string[] {
+  return visibleFields(f)
+    .filter(field => field.required && isEmptyRequiredValue(f.model[field.key]))
+    .map(field => field.label);
+}
+
 type AsyncOperateJobResp = {
   job_id: string;
   status: string;
@@ -1865,16 +1893,44 @@ async function runAsyncProjectAction(
   }
 }
 
-async function submitAction(f: ActionForm) {
+const showVpnBatchPwdModal = ref(false);
+const vpnBatchPwdForm = ref<ActionForm | null>(null);
+const vpnBatchPwdCount = ref(0);
+
+function requestSubmitAction(f: ActionForm) {
+  if (activeView.value === 'vpn' && f.action === 'add_user') {
+    const users = parseVpnUsers(f.model.vpn_user);
+    if (users.length > 1) {
+      const missing = missingRequiredLabels(f);
+      if (missing.length) {
+        message.error('必填项不能为空：' + missing.join('、'));
+        return;
+      }
+      vpnBatchPwdForm.value = f;
+      vpnBatchPwdCount.value = users.length;
+      showVpnBatchPwdModal.value = true;
+      return;
+    }
+  }
+  submitAction(f);
+}
+
+function chooseVpnBatchPassword(mode: 'same' | 'random') {
+  const target = vpnBatchPwdForm.value;
+  showVpnBatchPwdModal.value = false;
+  vpnBatchPwdForm.value = null;
+  if (target) {
+    submitAction(target, mode);
+  }
+}
+
+async function submitAction(f: ActionForm, vpnPwdMode: 'same' | 'random' = 'same') {
   f.loading = true;
   f.progress = 1;
   f.resultItems = [];
   f.result = '任务已提交，正在执行...';
   try {
-    const fields = visibleFields(f);
-    const missing = fields
-      .filter(field => field.required && isEmptyRequiredValue(f.model[field.key]))
-      .map(field => field.label);
+    const missing = missingRequiredLabels(f);
     if (missing.length) {
       throw new Error('必填项不能为空：' + missing.join('、'));
     }
@@ -2004,16 +2060,18 @@ async function submitAction(f: ActionForm) {
     if (activeView.value === 'vpn' && f.action === 'add_user') {
       const rawVpnUser = String(params.vpn_user || '').trim();
       const vpnUsers = parseVpnUsers(rawVpnUser);
+      const randomPwd = vpnPwdMode === 'random';
       params.vpn_user = vpnUsers.length === 1 ? vpnUsers[0] : rawVpnUser;
       if (vpnUsers.length > 1) {
         params.vpn_users = vpnUsers;
+        params.vpn_password_mode = randomPwd ? 'random' : 'same';
       }
-      params.passwd = String(params.passwd || '').trim();
+      params.passwd = randomPwd ? '' : String(params.passwd || '').trim();
       params.description = String(params.description || '').trim();
       params.mail = String(params.mail || '').trim();
       params.section = String(params.section || '').trim();
       params.status = String(params.status || '').trim();
-      if (params.passwd && !strongPasswordRegex.test(params.passwd)) {
+      if (!randomPwd && params.passwd && !strongPasswordRegex.test(params.passwd)) {
         throw new Error('密码需至少8位，且包含大小写字母和数字');
       }
       if (!emailRegex.test(params.mail)) {

@@ -80,26 +80,35 @@ func vpnAddSingleUser(runner vpnCommandRunner, username, pwd, desc, mail, sec, i
 	return projectResult{OK: true, Message: "新增用户成功", Data: map[string]interface{}{"vpn_user": username, "passwd": pwd, "output": out, "log_text": logText}}
 }
 
-// vpnAddBatchUsers 按同一父组与状态逐条创建用户，未填密码时为整批生成统一初始密码
-func vpnAddBatchUsers(runner vpnCommandRunner, users []string, pwd, desc, mail, sec, invalid string, p map[string]interface{}) projectResult {
+// vpnAddBatchUsers 按同一父组与状态逐条创建用户，支持统一初始密码或为每个用户生成独立密码
+func vpnAddBatchUsers(runner vpnCommandRunner, users []string, pwd, desc, mail, sec, invalid string, randomPwd bool, p map[string]interface{}) projectResult {
 	items := make([]map[string]interface{}, 0, len(users))
 	successNames := make([]string, 0, len(users))
+	successLines := make([]string, 0, len(users))
 	failureLogs := make([]string, 0, len(users))
-	if pwd == "" {
+	if !randomPwd && pwd == "" {
 		pwd = randomPassword()
 	}
 	okCount := 0
 	for i, username := range users {
-		ok, reason, out := vpnAddOneUser(runner, username, pwd, desc, mail, sec, invalid)
+		userPwd := pwd
+		if randomPwd {
+			userPwd = randomPassword()
+		}
+		ok, reason, out := vpnAddOneUser(runner, username, userPwd, desc, mail, sec, invalid)
 		if ok {
 			okCount++
-			successNames = append(successNames, username)
+			if randomPwd {
+				successLines = append(successLines, fmt.Sprintf("用户名：%s   密码：%s", username, userPwd))
+			} else {
+				successNames = append(successNames, username)
+			}
 		} else {
 			failureLogs = append(failureLogs, fmt.Sprintf("新增失败，用户 %s：%s", username, reason))
 		}
 		items = append(items, map[string]interface{}{
 			"username":     username,
-			"password":     pwd,
+			"password":     userPwd,
 			"ok":           ok,
 			"error_reason": reason,
 			"output":       out,
@@ -108,7 +117,11 @@ func vpnAddBatchUsers(runner vpnCommandRunner, users []string, pwd, desc, mail, 
 	}
 
 	logParts := make([]string, 0, 2)
-	if len(successNames) > 0 {
+	if randomPwd {
+		if len(successLines) > 0 {
+			logParts = append(logParts, strings.Join(successLines, "\n"))
+		}
+	} else if len(successNames) > 0 {
 		logParts = append(logParts, fmt.Sprintf("用户名：%s\n初始密码：%s", strings.Join(successNames, "、"), pwd))
 	}
 	if len(failureLogs) > 0 {
@@ -138,11 +151,12 @@ func vpnAddUser(runner vpnCommandRunner, p map[string]interface{}) projectResult
 	desc := strings.TrimSpace(toString(p["description"]))
 	mail := strings.TrimSpace(toString(p["mail"]))
 	status := strings.TrimSpace(toString(p["status"]))
+	randomPwd := len(users) > 1 && strings.EqualFold(strings.TrimSpace(toString(p["vpn_password_mode"])), "random")
 
 	if len(users) == 0 || desc == "" || mail == "" || status == "" {
 		return projectResult{OK: false, Message: "新增用户失败", Error: "必填项不能为空"}
 	}
-	if pwd != "" && !isValidStrongPassword(pwd) {
+	if !randomPwd && pwd != "" && !isValidStrongPassword(pwd) {
 		return projectResult{OK: false, Message: "密码格式不符合要求", Error: "密码至少8位，且包含大小写字母和数字"}
 	}
 	if !isValidEmail(mail) {
@@ -153,5 +167,5 @@ func vpnAddUser(runner vpnCommandRunner, p map[string]interface{}) projectResult
 	if len(users) == 1 {
 		return vpnAddSingleUser(runner, users[0], pwd, desc, mail, sec, invalid)
 	}
-	return vpnAddBatchUsers(runner, users, pwd, desc, mail, sec, invalid, p)
+	return vpnAddBatchUsers(runner, users, pwd, desc, mail, sec, invalid, randomPwd, p)
 }
