@@ -797,7 +797,7 @@ function generateAdPassword(length = 8): string {
   return chars.join('');
 }
 
-const VPN_USERS_PLACEHOLDER = '多用户可用 ，；/ 三种符号隔开';
+const MULTI_USERS_PLACEHOLDER = '多用户可用 ，；/ 三种符号隔开';
 const VPN_SEARCH_OPTIONS = [
   { label: '描述', value: 'description' },
   { label: '用户名', value: 'name' },
@@ -853,7 +853,9 @@ const formMap = reactive<Record<string, ActionForm[]>>({
       t('given_name', '名'),
       t('cn', '姓名', { required: true }),
     ]),
-    form('删除用户', 'delete_user', [t('name', '用户名', { required: true })]),
+    form('删除用户', 'delete_user', [
+      t('name', '用户名', { required: true, placeholder: MULTI_USERS_PLACEHOLDER }),
+    ]),
   ],
   print: [
     form(
@@ -994,7 +996,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
       '新增用户',
       'add_user',
       [
-        t('vpn_user', '用户名', { required: true, placeholder: VPN_USERS_PLACEHOLDER }),
+        t('vpn_user', '用户名', { required: true, placeholder: MULTI_USERS_PLACEHOLDER }),
         p('passwd', '新密码', { masked: false, randomButton: true }),
         t('description', '描述', { required: true }),
         t('mail', '邮箱', { required: true }),
@@ -1055,7 +1057,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
       '删除用户',
       'delete_users',
       [
-        t('vpn_user', '用户名', { required: true, placeholder: VPN_USERS_PLACEHOLDER }),
+        t('vpn_user', '用户名', { required: true, placeholder: MULTI_USERS_PLACEHOLDER }),
         sw('remote_firewall', '同步删除防火墙上的VPN账户'),
       ],
       { remote_firewall: false }
@@ -1870,7 +1872,7 @@ function isEmptyRequiredValue(value: any): boolean {
   return false;
 }
 
-function parseVpnUsers(value: any): string[] {
+function parseMultiUsers(value: any): string[] {
   const users: string[] = [];
   for (const one of String(value || '').split(/[,，;；/]+/)) {
     const name = one.trim();
@@ -2048,7 +2050,7 @@ async function resolveVpnTargetUser(
 
 function requestSubmitAction(f: ActionForm) {
   if (activeView.value === 'vpn' && f.action === 'add_user') {
-    const users = parseVpnUsers(f.model.vpn_user);
+    const users = parseMultiUsers(f.model.vpn_user);
     if (users.length > 1) {
       const missing = missingRequiredLabels(f);
       if (missing.length) {
@@ -2093,8 +2095,16 @@ async function submitAction(f: ActionForm, vpnPwdMode: 'same' | 'random' = 'same
       params.excel_file = String(params.excel_file || '').trim();
     }
     if (f.action === 'delete_users') {
-      params.vpn_users = parseVpnUsers(params.vpn_user);
+      params.vpn_users = parseMultiUsers(params.vpn_user);
       delete params.vpn_user;
+    }
+    if (activeView.value === 'ad' && f.action === 'delete_user') {
+      const adUsers = parseMultiUsers(params.name);
+      if (adUsers.length === 0) {
+        throw new Error('用户名不能为空');
+      }
+      params.users = adUsers;
+      delete params.name;
     }
 
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -2208,7 +2218,7 @@ async function submitAction(f: ActionForm, vpnPwdMode: 'same' | 'random' = 'same
     }
     if (activeView.value === 'vpn' && f.action === 'add_user') {
       const rawVpnUser = String(params.vpn_user || '').trim();
-      const vpnUsers = parseVpnUsers(rawVpnUser);
+      const vpnUsers = parseMultiUsers(rawVpnUser);
       const randomPwd = vpnPwdMode === 'random';
       params.vpn_user = vpnUsers.length === 1 ? vpnUsers[0] : rawVpnUser;
       if (vpnUsers.length > 1) {

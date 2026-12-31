@@ -668,33 +668,71 @@ func adModifyName(client *http.Client, p map[string]interface{}) projectResult {
 	return projectResult{OK: false, Message: "修改姓名失败", Error: "执行失败", Data: map[string]interface{}{"raw": data}}
 }
 
-func adDeleteUser(client *http.Client, p map[string]interface{}) projectResult {
-	name := strings.TrimSpace(toString(p["name"]))
-	if name == "" {
-		return projectResult{OK: false, Message: "删除用户失败", Error: "必填项不能为空"}
-	}
+// adDeleteOneUser 查询用户 DN 并执行删除，返回是否成功与失败原因
+func adDeleteOneUser(client *http.Client, name string) (bool, string) {
 	dn, err := adFindDN(client, name)
 	if err != nil {
-		return projectResult{OK: false, Message: "删除用户失败", Error: err.Error()}
+		return false, err.Error()
 	}
 	if dn == "" {
-		return projectResult{OK: false, Message: "删除用户失败", Error: "用户不存在"}
+		return false, "用户不存在"
 	}
 	payload := url.Values{}
 	payload.Set("dn", dn)
 	resp, err := postForm(client, adEndpoint("delObject/"), payload)
 	if err != nil {
-		return projectResult{OK: false, Message: "删除用户失败", Error: err.Error()}
+		return false, err.Error()
 	}
 	if resp.StatusCode != http.StatusOK {
-		return projectResult{OK: false, Message: "删除用户失败", Error: "HTTP请求失败"}
+		_ = resp.Body.Close()
+		return false, "HTTP请求失败"
 	}
 	data, err := decodeRespJSON(resp)
 	if err != nil {
-		return projectResult{OK: false, Message: "删除用户失败", Error: err.Error()}
+		return false, err.Error()
 	}
 	if toBool(data["isSuccess"]) {
-		return projectResult{OK: true, Message: "删除用户成功", Data: map[string]interface{}{"raw": data, "log_text": "删除用户成功"}}
+		return true, ""
 	}
-	return projectResult{OK: false, Message: "删除用户失败", Error: "执行失败", Data: map[string]interface{}{"raw": data}}
+	return false, "执行失败"
+}
+
+// adDeleteUser 支持单个或多个用户名批量删除，逐条执行并返回结果明细
+func adDeleteUser(client *http.Client, p map[string]interface{}) projectResult {
+	users := normalizeUsers(p["users"])
+	if len(users) == 0 {
+		users = normalizeUsers(p["name"])
+	}
+	if len(users) == 0 {
+		return projectResult{OK: false, Message: "删除用户失败", Error: "必填项不能为空"}
+	}
+
+	items := make([]map[string]interface{}, 0, len(users))
+	logs := make([]string, 0, len(users))
+	okCount := 0
+	for idx, name := range users {
+		ok, reason := adDeleteOneUser(client, name)
+		items = append(items, map[string]interface{}{
+			"username": name,
+			"ok":       ok,
+			"error":    reason,
+		})
+		if ok {
+			okCount++
+			logs = append(logs, fmt.Sprintf("用户 %s 删除成功", name))
+			emitProgress(p, fmt.Sprintf("用户 %s 删除成功", name), idx+1, len(users))
+		} else {
+			logs = append(logs, fmt.Sprintf("用户 %s 删除失败：%s", name, reason))
+			emitProgress(p, fmt.Sprintf("用户 %s 删除失败：%s", name, reason), idx+1, len(users))
+		}
+	}
+
+	data := map[string]interface{}{"items": items, "log_text": strings.Join(logs, "\n")}
+	if len(users) == 1 {
+		if okCount == 1 {
+			return projectResult{OK: true, Message: "删除用户成功", Data: data}
+		}
+		return projectResult{OK: false, Message: "删除用户失败", Error: toString(items[0]["error"]), Data: data}
+	}
+	return projectResult{OK: true, Message: fmt.Sprintf("删除完成 %d/%d", okCount, len(users)), Data: data}
 }

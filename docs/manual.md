@@ -140,7 +140,7 @@ ops-integrated-admin-console
 - 解锁用户
 - 修改姓名
 - 修改描述
-- 删除用户
+- 删除用户（支持多用户批量删除，用户名可用逗号、分号或斜杠分隔）
 
 ## 3.4 新打印管理（CPMS）
 
@@ -643,7 +643,7 @@ systemctl reload nginx
 - `unlock_user`：解锁用户
 - `modify_description`：修改描述
 - `modify_name`：修改姓名
-- `delete_user`：删除用户
+- `delete_user`：删除用户（支持多用户：`name` 可用逗号、分号或斜杠分隔，或传 `users` 数组；逐条返回结果与日志）
 
 ### 8.3.2 新打印管理（`project_type = print_new`）
 
