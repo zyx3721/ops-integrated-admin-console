@@ -383,6 +383,7 @@ ops-integrated-admin-console/
 
 | 版本 | 发布日期 | 更新日志 |
 | --- | --- | --- |
+| v1.2.1 | 2026-12-31 | [verchanglog/v1.2.1.md](verchanglog/v1.2.1.md) |
 | v1.2.0 | 2026-12-18 | [verchanglog/v1.2.0.md](verchanglog/v1.2.0.md) |
 | v1.1.3 | 2026-09-28 | [verchanglog/v1.1.3.md](verchanglog/v1.1.3.md) |
 | v1.1.2 | 2026-09-28 | [verchanglog/v1.1.2.md](verchanglog/v1.1.2.md) |
