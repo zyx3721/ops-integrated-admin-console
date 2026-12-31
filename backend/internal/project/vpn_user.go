@@ -5,40 +5,6 @@ import (
 	"strings"
 )
 
-// vpnSplitUserNames 按逗号、分号或斜杠拆分用户名，兼容中英文符号并保持首次出现顺序
-func vpnSplitUserNames(v interface{}) []string {
-	names := make([]string, 0)
-	seen := make(map[string]struct{})
-	appendOne := func(text string) {
-		for _, one := range strings.FieldsFunc(text, func(r rune) bool {
-			return r == ',' || r == '，' || r == ';' || r == '；' || r == '/'
-		}) {
-			name := strings.TrimSpace(one)
-			if name == "" {
-				continue
-			}
-			if _, ok := seen[name]; ok {
-				continue
-			}
-			seen[name] = struct{}{}
-			names = append(names, name)
-		}
-	}
-	switch vv := v.(type) {
-	case string:
-		appendOne(vv)
-	case []interface{}:
-		for _, one := range vv {
-			appendOne(toString(one))
-		}
-	case []string:
-		for _, one := range vv {
-			appendOne(one)
-		}
-	}
-	return names
-}
-
 // vpnAddOneUser 下发单条新增命令并归一化成功、已存在与执行异常三类结果
 func vpnAddOneUser(runner vpnCommandRunner, username, pwd, desc, mail, sec, invalid string) (bool, string, string) {
 	cmd := fmt.Sprintf("aaaa user user add name %s invalid %s group %s passwd %s description '%s' mail %s inherit-role yes", username, invalid, sec, pwd, vpnCleanDescription(desc), mail)
@@ -139,9 +105,9 @@ func vpnAddBatchUsers(runner vpnCommandRunner, users []string, pwd, desc, mail, 
 }
 
 func vpnAddUser(runner vpnCommandRunner, p map[string]interface{}) projectResult {
-	users := vpnSplitUserNames(p["vpn_users"])
+	users := splitMultiValues(p["vpn_users"])
 	if len(users) == 0 {
-		users = vpnSplitUserNames(p["vpn_user"])
+		users = splitMultiValues(p["vpn_user"])
 	}
 	sec := strings.TrimSpace(toString(p["section"]))
 	if sec == "" {

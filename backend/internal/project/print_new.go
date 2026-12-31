@@ -429,28 +429,72 @@ func printNewModifyUserAction(ctx *printNewCtx, p map[string]interface{}) projec
 	return projectResult{OK: true, Message: msg, Data: map[string]interface{}{"raw": modifyData, "log_text": msg}}
 }
 
-func printNewDeleteUserAction(ctx *printNewCtx, p map[string]interface{}) projectResult {
-	searchKey := printNewAllowedSearchKey(p["search_key"])
-	searchContent := strings.TrimSpace(toString(p["search_content"]))
-	if searchContent == "" {
-		return projectResult{OK: false, Message: "删除用户失败", Error: "查询值不能为空"}
-	}
-	user, found, err := printNewFindUser(ctx, searchKey, searchContent)
+// printNewDeleteOneUser 按查询字段定位单个新打印用户并删除，返回用户名、是否成功与失败原因
+func printNewDeleteOneUser(ctx *printNewCtx, searchKey, value string) (string, bool, string) {
+	user, found, err := printNewFindUser(ctx, searchKey, value)
 	if err != nil {
-		return projectResult{OK: false, Message: "删除用户失败", Error: err.Error()}
+		return value, false, err.Error()
 	}
 	if !found {
-		return projectResult{OK: false, Message: "删除用户失败", Error: "该打印机用户不存在"}
+		return value, false, "该打印机用户不存在"
+	}
+	username := strings.TrimSpace(toString(user["userAccount"]))
+	if username == "" {
+		username = value
 	}
 	data, err := printNewDeleteUsers(ctx, []string{toString(user["userId"])})
 	if err != nil {
-		return projectResult{OK: false, Message: "删除用户失败", Error: err.Error()}
+		return username, false, err.Error()
 	}
 	if toInt(data["code"]) == 200 {
-		msg := "删除用户成功！"
-		return projectResult{OK: true, Message: msg, Data: map[string]interface{}{"raw": data, "log_text": msg}}
+		return username, true, ""
 	}
-	return projectResult{OK: false, Message: "删除用户失败", Error: toString(data["msg"]), Data: map[string]interface{}{"raw": data}}
+	reason := strings.TrimSpace(toString(data["msg"]))
+	if reason == "" {
+		reason = "执行失败"
+	}
+	return username, false, reason
+}
+
+// printNewDeleteUserAction 支持单个或多个查询值批量删除，逐条定位并执行
+func printNewDeleteUserAction(ctx *printNewCtx, p map[string]interface{}) projectResult {
+	searchKey := printNewAllowedSearchKey(p["search_key"])
+	values := splitMultiValues(p["search_values"])
+	if len(values) == 0 {
+		values = splitMultiValues(p["search_content"])
+	}
+	if len(values) == 0 {
+		return projectResult{OK: false, Message: "删除用户失败", Error: "查询值不能为空"}
+	}
+
+	items := make([]map[string]interface{}, 0, len(values))
+	logs := make([]string, 0, len(values))
+	okCount := 0
+	for idx, value := range values {
+		username, ok, reason := printNewDeleteOneUser(ctx, searchKey, value)
+		items = append(items, map[string]interface{}{
+			"username": username,
+			"ok":       ok,
+			"error":    reason,
+		})
+		if ok {
+			okCount++
+			logs = append(logs, fmt.Sprintf("用户 %s 删除成功", username))
+			emitProgress(p, fmt.Sprintf("用户 %s 删除成功", username), idx+1, len(values))
+		} else {
+			logs = append(logs, fmt.Sprintf("用户 %s 删除失败：%s", username, reason))
+			emitProgress(p, fmt.Sprintf("用户 %s 删除失败：%s", username, reason), idx+1, len(values))
+		}
+	}
+
+	data := map[string]interface{}{"items": items, "log_text": strings.Join(logs, "\n")}
+	if len(values) == 1 {
+		if okCount == 1 {
+			return projectResult{OK: true, Message: "删除用户成功", Data: data}
+		}
+		return projectResult{OK: false, Message: "删除用户失败", Error: toString(items[0]["error"]), Data: data}
+	}
+	return projectResult{OK: true, Message: fmt.Sprintf("删除完成 %d/%d", okCount, len(values)), Data: data}
 }
 
 func printNewGetMetaAction(ctx *printNewCtx) projectResult {

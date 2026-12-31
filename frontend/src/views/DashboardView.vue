@@ -986,7 +986,7 @@ const formMap = reactive<Record<string, ActionForm[]>>({
       'delete_user',
       [
         sel('search_key', '查询字段', PRINT_NEW_SEARCH_KEY_OPTIONS, { required: true }),
-        t('search_content', '查询值', { required: true }),
+        t('search_content', '查询值', { required: true, placeholder: MULTI_USERS_PLACEHOLDER }),
       ],
       { search_key: 'userName' }
     ),
@@ -2191,6 +2191,14 @@ async function submitAction(f: ActionForm, vpnPwdMode: 'same' | 'random' = 'same
       if (!params.search_content) {
         throw new Error('查询值不能为空');
       }
+    }
+    if (activeView.value === 'print_new' && f.action === 'delete_user') {
+      const printNewValues = parseMultiUsers(params.search_content);
+      if (printNewValues.length === 0) {
+        throw new Error('查询值不能为空');
+      }
+      params.search_values = printNewValues;
+      delete params.search_content;
     }
 
     if (activeView.value === 'print_new' && f.action === 'modify_user') {

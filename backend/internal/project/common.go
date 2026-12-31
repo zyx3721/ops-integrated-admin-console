@@ -240,6 +240,40 @@ func isValidStrongPassword(password string) bool {
 		strongPwdDigitRegex.MatchString(pwd)
 }
 
+// splitMultiValues 按逗号、分号或斜杠拆分多个值，兼容中英文符号并保持首次出现顺序
+func splitMultiValues(v interface{}) []string {
+	values := make([]string, 0)
+	seen := make(map[string]struct{})
+	appendOne := func(text string) {
+		for _, one := range strings.FieldsFunc(text, func(r rune) bool {
+			return r == ',' || r == '，' || r == ';' || r == '；' || r == '/'
+		}) {
+			value := strings.TrimSpace(one)
+			if value == "" {
+				continue
+			}
+			if _, ok := seen[value]; ok {
+				continue
+			}
+			seen[value] = struct{}{}
+			values = append(values, value)
+		}
+	}
+	switch vv := v.(type) {
+	case string:
+		appendOne(vv)
+	case []interface{}:
+		for _, one := range vv {
+			appendOne(toString(one))
+		}
+	case []string:
+		for _, one := range vv {
+			appendOne(one)
+		}
+	}
+	return values
+}
+
 func normalizeUsers(v interface{}) []string {
 	res := make([]string, 0)
 	seen := make(map[string]struct{})
